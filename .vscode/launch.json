@@ -3,13 +3,35 @@
     "configurations": [
         {
             "name": "(gdb) Запуск VectorDiagramTN",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/VectorDiagramTN.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/build",
+            "environment": [
+                {
+                    "name": "PATH",
+                    "value": "C:\\msys64\\mingw64\\bin;%PATH%"
+                }
+            ],
+            "externalConsole": false,
+            "preLaunchTask": "build"
+        },
+        {
+            "name": "(gdb) Отладка VectorDiagramTN",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/build/VectorDiagramTN.exe",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/build",
-            "environment": [],
+            "environment": [
+                {
+                    "name": "PATH",
+                    "value": "C:\\msys64\\mingw64\\bin;%PATH%"
+                }
+            ],
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "C:\\msys64\\mingw64\\bin\\gdb.exe",
@@ -20,19 +42,6 @@
                     "ignoreFailures": true
                 }
             ],
-            "preLaunchTask": "build"
-        },
-        {
-            "name": "(lldb) Запуск VectorDiagramTN",
-            "type": "cppdbg",
-            "request": "launch",
-            "program": "${workspaceFolder}/build/VectorDiagramTN.exe",
-            "args": [],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/build",
-            "environment": [],
-            "externalConsole": false,
-            "MIMode": "lldb",
             "preLaunchTask": "build"
         }
     ]
