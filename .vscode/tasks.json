@@ -40,6 +40,11 @@
             "type": "shell",
             "command": "${workspaceFolder}/build/VectorDiagramTN.exe",
             "args": [],
+            "options": {
+                "env": {
+                    "PATH": "C:\\msys64\\mingw64\\bin;%PATH%"
+                }
+            },
             "group": "build",
             "problemMatcher": [],
             "detail": "Запуск программы"

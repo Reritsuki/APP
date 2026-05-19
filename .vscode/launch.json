@@ -2,24 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "(gdb) Запуск VectorDiagramTN",
-            "type": "cppvsdbg",
-            "request": "launch",
-            "program": "${workspaceFolder}/build/VectorDiagramTN.exe",
-            "args": [],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/build",
-            "environment": [
-                {
-                    "name": "PATH",
-                    "value": "C:\\msys64\\mingw64\\bin;%PATH%"
-                }
-            ],
-            "externalConsole": false,
-            "preLaunchTask": "build"
-        },
-        {
-            "name": "(gdb) Отладка VectorDiagramTN",
+            "name": "(gdb) Запуск и отладка VectorDiagramTN",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/build/VectorDiagramTN.exe",
