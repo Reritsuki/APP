@@ -176,9 +176,9 @@ CalculationResult Calculator::calculate() {
                     result.Uik_angle += 180.0;
                     break;
                 case 4:
-                    std::cout << "  Схема 4: Uфk_angle += 240°, Uиф_angle -= 240°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Ufk_angle += 240.0;
-                    result.Uif_angle -= 240.0;
+                    std::cout << "  Схема 4: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+                    result.Ufk_angle += 180.0;
+                    result.Uif_angle += 180.0;
                     result.Un_angle += 180.0;
                     result.Uik_angle += 180.0;
                     break;
@@ -204,9 +204,9 @@ CalculationResult Calculator::calculate() {
                     result.Uik_angle += 180.0;
                     break;
                 case 8:
-                    std::cout << "  Схема 8: Uфk_angle += 120°, Uиф_angle -= 120°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Ufk_angle += 120.0;
-                    result.Uif_angle -= 120.0;
+                    std::cout << "  Схема 8: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+                    result.Ufk_angle += 180.0;
+                    result.Uif_angle += 180.0;
                     result.Un_angle += 180.0;
                     result.Uik_angle += 180.0;
                     break;
@@ -232,9 +232,9 @@ CalculationResult Calculator::calculate() {
                     result.Uik_angle += 180.0;
                     break;
                 case 12:
-                    std::cout << "  Схема 12: Uфk_angle -= 120°, Uиф_angle += 120°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Ufk_angle -= 120.0;
-                    result.Uif_angle += 120.0;
+                    std::cout << "  Схема 12: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+                    result.Ufk_angle += 180.0;
+                    result.Uif_angle += 180.0;
                     result.Un_angle += 180.0;
                     result.Uik_angle += 180.0;
                     break;
