@@ -411,11 +411,11 @@ void MainWindow::drawStar(cairo_t* cr) {
 void MainWindow::drawTriangle(cairo_t* cr) {
     int width = gtk_widget_get_allocated_width(drawing_area_);
     int height = gtk_widget_get_allocated_height(drawing_area_);
-    
+
     double cx = width / 2.0 + pan_offset_x_;
     double cy = height / 2.0 + pan_offset_y_;
     double scale = std::min(width, height) * 0.35 * zoom_;
-    
+
     // Читаем входные данные для определения масштаба и точки отсчета
     InputData data;
     data.Ua = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ua_)), NULL);
@@ -424,51 +424,41 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     data.g_a = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_ga_)), NULL);
     data.g_b = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gb_)), NULL);
     data.g_c = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gc_)), NULL);
-    
+
     double max_input = std::max({data.Ua, data.Ub, data.Uc});
     if (max_input > 0) scale /= max_input;
-    
-    // Точка отсчета треугольника - соответствует заземленной фазе
-    int ground_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(combo_ground_));
-    double off_x = 0, off_y = 0;
-    
-    if (ground_idx == 0) {
-        auto v = calculator_.getComplexVoltage(data.Ua, data.g_a);
-        off_x = v.real() * scale; off_y = -v.imag() * scale;
-    } else if (ground_idx == 1) {
-        auto v = calculator_.getComplexVoltage(data.Ub, data.g_b);
-        off_x = v.real() * scale; off_y = -v.imag() * scale;
-    } else {
-        auto v = calculator_.getComplexVoltage(data.Uc, data.g_c);
-        off_x = v.real() * scale; off_y = -v.imag() * scale;
-    }
-    
+
+    // Точка отсчета треугольника - конец вектора Ub
+    auto v_b = calculator_.getComplexVoltage(data.Ub, data.g_b);
+    double off_x = v_b.real() * scale;
+    double off_y = -v_b.imag() * scale;
+
     // Получаем расчетные значения
     CalculationResult res = calculator_.calculate();
-    
-    // Рисуем векторы расчетных значений от точки отсчета
+
+    // Рисуем векторы расчетных значений из конца Ub
     struct CalcVec { std::complex<double> val; const char* label; GdkRGBA color; };
     CalcVec vecs[] = {
-        {res.Ufk, "Uфк", {0.9, 0.3, 0.0, 1.0}},
-        {res.Uif, "Uиф", {0.2, 0.7, 0.9, 1.0}},
         {res.Un,  "Uни", {0.1, 0.8, 0.3, 1.0}},
+        {res.Uif, "Uиф", {0.2, 0.7, 0.9, 1.0}},
+        {res.Ufk, "Uфк", {0.9, 0.3, 0.0, 1.0}},
         {res.Uik, "Uик", {0.7, 0.0, 0.7, 1.0}}
     };
-    
+
     cairo_set_line_width(cr, 2.0);
     cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 13);
-    
+
     for (auto& v : vecs) {
         double x = cx + off_x + v.val.real() * scale;
         double y = cy + off_y - v.val.imag() * scale;
-        
+
         // Вектор
         cairo_set_source_rgb(cr, v.color.red, v.color.green, v.color.blue);
         cairo_move_to(cr, cx + off_x, cy + off_y);
         cairo_line_to(cr, x, y);
         cairo_stroke(cr);
-        
+
         // Стрелка
         double angle = std::arg(v.val);
         double al = 8.0, aa = PI/6.0;
@@ -477,7 +467,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_move_to(cr, x, y);
         cairo_line_to(cr, x - al*cos(angle+aa), y + al*sin(angle+aa));
         cairo_stroke(cr);
-        
+
         // Подпись
         cairo_set_source_rgb(cr, 0.1, 0.1, 0.1);
         double mx = (cx + off_x + x)/2.0;
@@ -486,18 +476,28 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         double py = cos(angle)*12;
         cairo_move_to(cr, mx + px, my + py);
         cairo_show_text(cr, v.label);
-        
+
         // Точка на конце
         drawPoint(cr, x, y, 4, v.color);
     }
-    
-    // Соединяем концы векторов в треугольник/полигон
+
+    // Соединяем концы векторов в треугольник
+    double x_un = cx + off_x + res.Un.real()*scale;
+    double y_un = cy + off_y - res.Un.imag()*scale;
+    double x_uif = cx + off_x + res.Uif.real()*scale;
+    double y_uif = cy + off_y - res.Uif.imag()*scale;
+    double x_ufk = cx + off_x + res.Ufk.real()*scale;
+    double y_ufk = cy + off_y - res.Ufk.imag()*scale;
+    double x_uik = cx + off_x + res.Uik.real()*scale;
+    double y_uik = cy + off_y - res.Uik.imag()*scale;
+
     cairo_set_source_rgb(cr, 0.4, 0.4, 0.4);
     cairo_set_line_width(cr, 1.5);
     cairo_set_dash(cr, nullptr, 0, 0);
-    cairo_move_to(cr, cx + off_x + res.Ufk.real()*scale, cy + off_y - res.Ufk.imag()*scale);
-    cairo_line_to(cr, cx + off_x + res.Uif.real()*scale, cy + off_y - res.Uif.imag()*scale);
-    cairo_line_to(cr, cx + off_x + res.Un.real()*scale, cy + off_y - res.Un.imag()*scale);
+    cairo_move_to(cr, x_un, y_un);
+    cairo_line_to(cr, x_uif, y_uif);
+    cairo_line_to(cr, x_ufk, y_ufk);
+    cairo_line_to(cr, x_uik, y_uik);
     cairo_close_path(cr);
     cairo_stroke(cr);
 }
