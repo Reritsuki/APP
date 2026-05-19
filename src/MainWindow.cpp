@@ -1,0 +1,555 @@
+#include "MainWindow.h"
+#include <cmath>
+#include <sstream>
+#include <iomanip>
+#include <algorithm>
+
+constexpr double PI = 3.14159265358979323846;
+
+MainWindow::MainWindow() 
+    : window_(nullptr), main_box_(nullptr), left_panel_(nullptr), right_panel_(nullptr),
+      scrolled_window_(nullptr), drawing_area_(nullptr),
+      input_frame_(nullptr), input_grid_(nullptr),
+      entry_Ua_(nullptr), entry_Ub_(nullptr), entry_Uc_(nullptr),
+      entry_ga_(nullptr), entry_gb_(nullptr), entry_gc_(nullptr),
+      settings_frame_(nullptr), settings_grid_(nullptr),
+      combo_scheme_(nullptr), combo_ground_(nullptr), 
+      combo_direction_(nullptr), combo_ratio_(nullptr),
+      result_frame_(nullptr), result_grid_(nullptr),
+      label_Ufk_(nullptr), label_Uif_(nullptr), label_Un_(nullptr), label_Uik_(nullptr),
+      pan_offset_x_(0.0), pan_offset_y_(0.0), zoom_(1.0),
+      is_panning_(false), pan_start_x_(0.0), pan_start_y_(0.0),
+      signal_changed_(0) {
+    setupUI();
+}
+
+MainWindow::~MainWindow() {
+    if (window_) {
+        gtk_widget_destroy(window_);
+    }
+}
+
+void MainWindow::show() {
+    gtk_widget_show_all(window_);
+}
+
+void MainWindow::setupUI() {
+    window_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_title(GTK_WINDOW(window_), "Векторная диаграмма ТН");
+    gtk_window_set_default_size(GTK_WINDOW(window_), 1200, 800);
+    gtk_container_set_border_width(GTK_CONTAINER(window_), 10);
+    
+    g_signal_connect(window_, "destroy", G_CALLBACK(gtk_main_quit), NULL);
+    
+    // Основной контейнер - горизонтальный
+    main_box_ = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+    gtk_container_add(GTK_CONTAINER(window_), main_box_);
+    
+    // Левая панель - настройки
+    left_panel_ = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    gtk_box_set_homogeneous(GTK_BOX(left_panel_), FALSE);
+    gtk_container_set_border_width(GTK_CONTAINER(left_panel_), 5);
+    gtk_box_pack_start(GTK_BOX(main_box_), left_panel_, FALSE, FALSE, 0);
+    
+    // Правая панель - диаграмма и результаты
+    right_panel_ = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    gtk_box_set_homogeneous(GTK_BOX(right_panel_), FALSE);
+    gtk_container_set_border_width(GTK_CONTAINER(right_panel_), 5);
+    gtk_box_pack_start(GTK_BOX(main_box_), right_panel_, TRUE, TRUE, 0);
+    
+    createInputPanel();
+    createSettingsPanel();
+    createResultPanel();
+    createDiagram();
+    
+    // Начальный расчет
+    onCalculate(this);
+}
+
+void MainWindow::createInputPanel() {
+    input_frame_ = gtk_frame_new("Входные данные");
+    gtk_box_pack_start(GTK_BOX(left_panel_), input_frame_, FALSE, FALSE, 0);
+    
+    input_grid_ = gtk_grid_new();
+    gtk_grid_set_row_spacing(GTK_GRID(input_grid_), 5);
+    gtk_grid_set_column_spacing(GTK_GRID(input_grid_), 5);
+    gtk_container_set_border_width(GTK_CONTAINER(input_grid_), 10);
+    gtk_container_add(GTK_CONTAINER(input_frame_), input_grid_);
+    
+    // Заголовки
+    gtk_grid_attach(GTK_GRID(input_grid_), gtk_label_new("Фаза"), 0, 0, 1, 1);
+    gtk_grid_attach(GTK_GRID(input_grid_), gtk_label_new("Напряжение"), 1, 0, 1, 1);
+    gtk_grid_attach(GTK_GRID(input_grid_), gtk_label_new("Угол (°)"), 2, 0, 1, 1);
+    
+    // Ua
+    gtk_grid_attach(GTK_GRID(input_grid_), gtk_label_new("Ua"), 0, 1, 1, 1);
+    entry_Ua_ = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry_Ua_), "57");
+    gtk_grid_attach(GTK_GRID(input_grid_), entry_Ua_, 1, 1, 1, 1);
+    
+    entry_ga_ = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry_ga_), "0");
+    gtk_grid_attach(GTK_GRID(input_grid_), entry_ga_, 2, 1, 1, 1);
+    
+    // Ub
+    gtk_grid_attach(GTK_GRID(input_grid_), gtk_label_new("Ub"), 0, 2, 1, 1);
+    entry_Ub_ = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry_Ub_), "57");
+    gtk_grid_attach(GTK_GRID(input_grid_), entry_Ub_, 1, 2, 1, 1);
+    
+    entry_gb_ = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry_gb_), "240");
+    gtk_grid_attach(GTK_GRID(input_grid_), entry_gb_, 2, 2, 1, 1);
+    
+    // Uc
+    gtk_grid_attach(GTK_GRID(input_grid_), gtk_label_new("Uc"), 0, 3, 1, 1);
+    entry_Uc_ = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry_Uc_), "57");
+    gtk_grid_attach(GTK_GRID(input_grid_), entry_Uc_, 1, 3, 1, 1);
+    
+    entry_gc_ = gtk_entry_new();
+    gtk_entry_set_text(GTK_ENTRY(entry_gc_), "120");
+    gtk_grid_attach(GTK_GRID(input_grid_), entry_gc_, 2, 3, 1, 1);
+    
+    // Кнопка расчета
+    GtkWidget* btn_calculate = gtk_button_new_with_label("Рассчитать");
+    g_signal_connect(btn_calculate, "clicked", G_CALLBACK(+[](GtkWidget*, gpointer data) {
+        MainWindow* self = static_cast<MainWindow*>(data);
+        self->onCalculate(self);
+    }), this);
+    gtk_grid_attach(GTK_GRID(input_grid_), btn_calculate, 0, 4, 3, 1);
+}
+
+void MainWindow::createSettingsPanel() {
+    settings_frame_ = gtk_frame_new("Настройки ТН");
+    gtk_box_pack_start(GTK_BOX(left_panel_), settings_frame_, FALSE, FALSE, 0);
+    
+    settings_grid_ = gtk_grid_new();
+    gtk_grid_set_row_spacing(GTK_GRID(settings_grid_), 5);
+    gtk_grid_set_column_spacing(GTK_GRID(settings_grid_), 5);
+    gtk_container_set_border_width(GTK_CONTAINER(settings_grid_), 10);
+    gtk_container_add(GTK_CONTAINER(settings_frame_), settings_grid_);
+    
+    // Схема
+    gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Схема"), 0, 0, 1, 1);
+    combo_scheme_ = gtk_combo_box_text_new();
+    for (int i = 1; i <= 12; i++) {
+        gchar* text = g_strdup_printf("Схема %d", i);
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_scheme_), text);
+        g_free(text);
+    }
+    gtk_combo_box_set_active(GTK_COMBO_BOX(combo_scheme_), 0);
+    gtk_grid_attach(GTK_GRID(settings_grid_), combo_scheme_, 1, 0, 1, 1);
+    
+    // Заземленная фаза
+    gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Заземление"), 0, 1, 1, 1);
+    combo_ground_ = gtk_combo_box_text_new();
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "A");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "B");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "C");
+    gtk_combo_box_set_active(GTK_COMBO_BOX(combo_ground_), 0);
+    gtk_grid_attach(GTK_GRID(settings_grid_), combo_ground_, 1, 1, 1, 1);
+    
+    // Направление
+    gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Направление"), 0, 2, 1, 1);
+    combo_direction_ = gtk_combo_box_text_new();
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_direction_), "Совпадает");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_direction_), "Не совпадает");
+    gtk_combo_box_set_active(GTK_COMBO_BOX(combo_direction_), 0);
+    gtk_grid_attach(GTK_GRID(settings_grid_), combo_direction_, 1, 2, 1, 1);
+    
+    // Коэффициент трансформации
+    gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Коэффициент"), 0, 3, 1, 1);
+    combo_ratio_ = gtk_combo_box_text_new();
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ratio_), "1/√3");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ratio_), "1");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ratio_), "√3");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ratio_), "5");
+    gtk_combo_box_set_active(GTK_COMBO_BOX(combo_ratio_), 1);
+    gtk_grid_attach(GTK_GRID(settings_grid_), combo_ratio_, 1, 3, 1, 1);
+}
+
+void MainWindow::createResultPanel() {
+    result_frame_ = gtk_frame_new("Результаты расчета");
+    gtk_box_pack_start(GTK_BOX(right_panel_), result_frame_, FALSE, FALSE, 0);
+    
+    result_grid_ = gtk_grid_new();
+    gtk_grid_set_row_spacing(GTK_GRID(result_grid_), 5);
+    gtk_grid_set_column_spacing(GTK_GRID(result_grid_), 5);
+    gtk_container_set_border_width(GTK_CONTAINER(result_grid_), 10);
+    gtk_container_add(GTK_CONTAINER(result_frame_), result_grid_);
+    
+    label_Ufk_ = gtk_label_new("Uфк: -");
+    label_Uif_ = gtk_label_new("Uиф: -");
+    label_Un_ = gtk_label_new("Uни: -");
+    label_Uik_ = gtk_label_new("Uик: -");
+    
+    gtk_grid_attach(GTK_GRID(result_grid_), label_Ufk_, 0, 0, 1, 1);
+    gtk_grid_attach(GTK_GRID(result_grid_), label_Uif_, 0, 1, 1, 1);
+    gtk_grid_attach(GTK_GRID(result_grid_), label_Un_, 0, 2, 1, 1);
+    gtk_grid_attach(GTK_GRID(result_grid_), label_Uik_, 0, 3, 1, 1);
+}
+
+void MainWindow::createDiagram() {
+    scrolled_window_ = gtk_scrolled_window_new(NULL, NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_window_),
+                                    GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
+    gtk_box_pack_start(GTK_BOX(right_panel_), scrolled_window_, TRUE, TRUE, 0);
+    
+    drawing_area_ = gtk_drawing_area_new();
+    gtk_widget_set_size_request(drawing_area_, 800, 600);
+    gtk_container_add(GTK_CONTAINER(scrolled_window_), drawing_area_);
+    
+    // События для перетаскивания
+    gtk_widget_add_events(drawing_area_, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | 
+                          GDK_POINTER_MOTION_MASK | GDK_SCROLL_MASK);
+    
+    g_signal_connect(drawing_area_, "draw", G_CALLBACK(onDraw), this);
+    g_signal_connect(drawing_area_, "button-press-event", G_CALLBACK(onButtonPress), this);
+    g_signal_connect(drawing_area_, "button-release-event", G_CALLBACK(onButtonRelease), this);
+    g_signal_connect(drawing_area_, "motion-notify-event", G_CALLBACK(onMotionNotify), this);
+    g_signal_connect(drawing_area_, "scroll-event", G_CALLBACK(onScrollEvent), this);
+}
+
+void MainWindow::onCalculate(MainWindow* self) {
+    // Читаем входные данные
+    InputData data;
+    data.Ua = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(self->entry_Ua_)), NULL);
+    data.Ub = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(self->entry_Ub_)), NULL);
+    data.Uc = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(self->entry_Uc_)), NULL);
+    data.g_a = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(self->entry_ga_)), NULL);
+    data.g_b = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(self->entry_gb_)), NULL);
+    data.g_c = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(self->entry_gc_)), NULL);
+    
+    // Настройки ТН
+    TransformerSettings settings;
+    settings.scheme = gtk_combo_box_get_active(GTK_COMBO_BOX(self->combo_scheme_)) + 1;
+    
+    int ground_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(self->combo_ground_));
+    if (ground_idx == 0) settings.ground_phase = GroundPhase::A;
+    else if (ground_idx == 1) settings.ground_phase = GroundPhase::B;
+    else settings.ground_phase = GroundPhase::C;
+    
+    int dir_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(self->combo_direction_));
+    settings.direction = (dir_idx == 0) ? Direction::SAME : Direction::OPPOSITE;
+    
+    int ratio_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(self->combo_ratio_));
+    switch (ratio_idx) {
+        case 0: settings.ratio = 1.0 / sqrt(3.0); break;
+        case 1: settings.ratio = 1.0; break;
+        case 2: settings.ratio = sqrt(3.0); break;
+        case 3: settings.ratio = 5.0; break;
+    }
+    
+    self->calculator_.setInputData(data);
+    self->calculator_.setTransformerSettings(settings);
+    
+    self->updateResults();
+    gtk_widget_queue_draw(self->drawing_area_);
+}
+
+void MainWindow::updateResults() {
+    CalculationResult result = calculator_.calculate();
+    
+    std::ostringstream oss;
+    oss << "Uфк: " << std::fixed << std::setprecision(2) << std::abs(result.Ufk)
+        << " V, " << std::setprecision(1) << result.Ufk_angle << "°";
+    gtk_label_set_text(GTK_LABEL(label_Ufk_), oss.str().c_str());
+    
+    oss.str("");
+    oss << "Uиф: " << std::fixed << std::setprecision(2) << std::abs(result.Uif)
+        << " V, " << std::setprecision(1) << result.Uif_angle << "°";
+    gtk_label_set_text(GTK_LABEL(label_Uif_), oss.str().c_str());
+    
+    oss.str("");
+    oss << "Uни: " << std::fixed << std::setprecision(2) << std::abs(result.Un)
+        << " V, " << std::setprecision(1) << result.Un_angle << "°";
+    gtk_label_set_text(GTK_LABEL(label_Un_), oss.str().c_str());
+    
+    oss.str("");
+    oss << "Uик: " << std::fixed << std::setprecision(2) << std::abs(result.Uik)
+        << " V, " << std::setprecision(1) << result.Uik_angle << "°";
+    gtk_label_set_text(GTK_LABEL(label_Uik_), oss.str().c_str());
+}
+
+gboolean MainWindow::onDraw(GtkWidget* widget, cairo_t* cr, gpointer user_data) {
+    MainWindow* self = static_cast<MainWindow*>(user_data);
+    self->drawDiagram(cr);
+    return FALSE;
+}
+
+gboolean MainWindow::onButtonPress(GtkWidget* widget, GdkEventButton* event, gpointer user_data) {
+    MainWindow* self = static_cast<MainWindow*>(user_data);
+    if (event->button == 1) {
+        self->is_panning_ = true;
+        self->pan_start_x_ = event->x;
+        self->pan_start_y_ = event->y;
+        gtk_widget_grab_focus(widget);
+    }
+    return TRUE;
+}
+
+gboolean MainWindow::onButtonRelease(GtkWidget* widget, GdkEventButton* event, gpointer user_data) {
+    MainWindow* self = static_cast<MainWindow*>(user_data);
+    if (event->button == 1) {
+        self->is_panning_ = false;
+    }
+    return TRUE;
+}
+
+gboolean MainWindow::onMotionNotify(GtkWidget* widget, GdkEventMotion* event, gpointer user_data) {
+    MainWindow* self = static_cast<MainWindow*>(user_data);
+    if (self->is_panning_) {
+        double dx = event->x - self->pan_start_x_;
+        double dy = event->y - self->pan_start_y_;
+        self->pan_offset_x_ += dx;
+        self->pan_offset_y_ += dy;
+        self->pan_start_x_ = event->x;
+        self->pan_start_y_ = event->y;
+        gtk_widget_queue_draw(widget);
+    }
+    return TRUE;
+}
+
+gboolean MainWindow::onScrollEvent(GtkWidget* widget, GdkEventScroll* event, gpointer user_data) {
+    MainWindow* self = static_cast<MainWindow*>(user_data);
+    if (event->direction == GDK_SCROLL_UP) {
+        self->zoom_ *= 1.1;
+    } else if (event->direction == GDK_SCROLL_DOWN) {
+        self->zoom_ /= 1.1;
+    }
+    gtk_widget_queue_draw(widget);
+    return TRUE;
+}
+
+void MainWindow::drawDiagram(cairo_t* cr) {
+    int width = gtk_widget_get_allocated_width(drawing_area_);
+    int height = gtk_widget_get_allocated_height(drawing_area_);
+    if (width == 0 || height == 0) {
+        gtk_widget_get_size_request(drawing_area_, &width, &height);
+    }
+    
+    // Белый фон
+    cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);
+    cairo_paint(cr);
+    
+    drawAxes(cr, width, height);
+    drawStar(cr);
+    drawTriangle(cr);
+}
+
+void MainWindow::drawAxes(cairo_t* cr, int width, int height) {
+    double cx = width / 2.0 + pan_offset_x_;
+    double cy = height / 2.0 + pan_offset_y_;
+    double scale = std::min(width, height) * 0.35 * zoom_;
+    
+    // Оси
+    cairo_set_source_rgb(cr, 0.5, 0.5, 0.5);
+    cairo_set_line_width(cr, 1.0);
+    
+    // Горизонтальная ось
+    cairo_move_to(cr, 0, cy);
+    cairo_line_to(cr, width, cy);
+    cairo_stroke(cr);
+    
+    // Вертикальная ось
+    cairo_move_to(cr, cx, 0);
+    cairo_line_to(cr, cx, height);
+    cairo_stroke(cr);
+    
+    // Метки осей
+    cairo_set_source_rgb(cr, 0.3, 0.3, 0.3);
+    cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+    cairo_set_font_size(cr, 12);
+    
+    cairo_move_to(cr, width - 20, cy - 5);
+    cairo_show_text(cr, "Re");
+    cairo_move_to(cr, cx + 5, 15);
+    cairo_show_text(cr, "Im");
+}
+
+void MainWindow::drawStar(cairo_t* cr) {
+    int width = gtk_widget_get_allocated_width(drawing_area_);
+    int height = gtk_widget_get_allocated_height(drawing_area_);
+    
+    double cx = width / 2.0 + pan_offset_x_;
+    double cy = height / 2.0 + pan_offset_y_;
+    double scale = std::min(width, height) * 0.35 * zoom_;
+    
+    // Читаем входные данные
+    InputData data;
+    data.Ua = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ua_)), NULL);
+    data.Ub = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ub_)), NULL);
+    data.Uc = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Uc_)), NULL);
+    data.g_a = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_ga_)), NULL);
+    data.g_b = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gb_)), NULL);
+    data.g_c = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gc_)), NULL);
+    
+    // Находим максимальное напряжение для масштабирования
+    double max_v = std::max({data.Ua, data.Ub, data.Uc});
+    if (max_v > 0) {
+        scale /= max_v;
+    }
+    
+    // Рисуем векторы звезды
+    auto v_a = calculator_.getComplexVoltage(data.Ua, data.g_a);
+    auto v_b = calculator_.getComplexVoltage(data.Ub, data.g_b);
+    auto v_c = calculator_.getComplexVoltage(data.Uc, data.g_c);
+    
+    GdkRGBA color_a = {1.0, 0.0, 0.0, 1.0};  // Красный
+    GdkRGBA color_b = {0.0, 1.0, 0.0, 1.0};  // Зеленый
+    GdkRGBA color_c = {0.0, 0.0, 1.0, 1.0};  // Синий
+    
+    drawVector(cr, v_a * scale, "Ua", color_a);
+    drawVector(cr, v_b * scale, "Ub", color_b);
+    drawVector(cr, v_c * scale, "Uc", color_c);
+    
+    // Центральная точка
+    drawPoint(cr, cx, cy, 4, GdkRGBA{0.0, 0.0, 0.0, 1.0});
+}
+
+void MainWindow::drawTriangle(cairo_t* cr) {
+    int width = gtk_widget_get_allocated_width(drawing_area_);
+    int height = gtk_widget_get_allocated_height(drawing_area_);
+    
+    double cx = width / 2.0 + pan_offset_x_;
+    double cy = height / 2.0 + pan_offset_y_;
+    double scale = std::min(width, height) * 0.35 * zoom_;
+    
+    // Читаем входные данные для определения масштаба и точки отсчета
+    InputData data;
+    data.Ua = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ua_)), NULL);
+    data.Ub = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ub_)), NULL);
+    data.Uc = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Uc_)), NULL);
+    data.g_a = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_ga_)), NULL);
+    data.g_b = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gb_)), NULL);
+    data.g_c = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gc_)), NULL);
+    
+    double max_input = std::max({data.Ua, data.Ub, data.Uc});
+    if (max_input > 0) scale /= max_input;
+    
+    // Точка отсчета треугольника - соответствует заземленной фазе
+    int ground_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(combo_ground_));
+    double off_x = 0, off_y = 0;
+    
+    if (ground_idx == 0) {
+        auto v = calculator_.getComplexVoltage(data.Ua, data.g_a);
+        off_x = v.real() * scale; off_y = -v.imag() * scale;
+    } else if (ground_idx == 1) {
+        auto v = calculator_.getComplexVoltage(data.Ub, data.g_b);
+        off_x = v.real() * scale; off_y = -v.imag() * scale;
+    } else {
+        auto v = calculator_.getComplexVoltage(data.Uc, data.g_c);
+        off_x = v.real() * scale; off_y = -v.imag() * scale;
+    }
+    
+    // Получаем расчетные значения
+    CalculationResult res = calculator_.calculate();
+    
+    // Рисуем векторы расчетных значений от точки отсчета
+    struct CalcVec { std::complex<double> val; const char* label; GdkRGBA color; };
+    CalcVec vecs[] = {
+        {res.Ufk, "Uфк", {0.9, 0.3, 0.0, 1.0}},
+        {res.Uif, "Uиф", {0.2, 0.7, 0.9, 1.0}},
+        {res.Un,  "Uни", {0.1, 0.8, 0.3, 1.0}},
+        {res.Uik, "Uик", {0.7, 0.0, 0.7, 1.0}}
+    };
+    
+    cairo_set_line_width(cr, 2.0);
+    cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 13);
+    
+    for (auto& v : vecs) {
+        double x = cx + off_x + v.val.real() * scale;
+        double y = cy + off_y - v.val.imag() * scale;
+        
+        // Вектор
+        cairo_set_source_rgb(cr, v.color.red, v.color.green, v.color.blue);
+        cairo_move_to(cr, cx + off_x, cy + off_y);
+        cairo_line_to(cr, x, y);
+        cairo_stroke(cr);
+        
+        // Стрелка
+        double angle = std::arg(v.val);
+        double al = 8.0, aa = PI/6.0;
+        cairo_move_to(cr, x, y);
+        cairo_line_to(cr, x - al*cos(angle-aa), y + al*sin(angle-aa));
+        cairo_move_to(cr, x, y);
+        cairo_line_to(cr, x - al*cos(angle+aa), y + al*sin(angle+aa));
+        cairo_stroke(cr);
+        
+        // Подпись
+        cairo_set_source_rgb(cr, 0.1, 0.1, 0.1);
+        double mx = (cx + off_x + x)/2.0;
+        double my = (cy + off_y + y)/2.0;
+        double px = -sin(angle)*12;
+        double py = cos(angle)*12;
+        cairo_move_to(cr, mx + px, my + py);
+        cairo_show_text(cr, v.label);
+        
+        // Точка на конце
+        drawPoint(cr, x, y, 4, v.color);
+    }
+    
+    // Соединяем концы векторов в треугольник/полигон
+    cairo_set_source_rgb(cr, 0.4, 0.4, 0.4);
+    cairo_set_line_width(cr, 1.5);
+    cairo_set_dash(cr, nullptr, 0, 0);
+    cairo_move_to(cr, cx + off_x + res.Ufk.real()*scale, cy + off_y - res.Ufk.imag()*scale);
+    cairo_line_to(cr, cx + off_x + res.Uif.real()*scale, cy + off_y - res.Uif.imag()*scale);
+    cairo_line_to(cr, cx + off_x + res.Un.real()*scale, cy + off_y - res.Un.imag()*scale);
+    cairo_close_path(cr);
+    cairo_stroke(cr);
+}
+
+void MainWindow::drawVector(cairo_t* cr, std::complex<double> v, const char* label, GdkRGBA color) {
+    int width = gtk_widget_get_allocated_width(drawing_area_);
+    int height = gtk_widget_get_allocated_height(drawing_area_);
+    
+    double cx = width / 2.0 + pan_offset_x_;
+    double cy = height / 2.0 + pan_offset_y_;
+    
+    double x = cx + v.real();
+    double y = cy - v.imag();
+    
+    // Линия вектора
+    cairo_set_source_rgb(cr, color.red, color.green, color.blue);
+    cairo_set_line_width(cr, 2.0);
+    cairo_move_to(cr, cx, cy);
+    cairo_line_to(cr, x, y);
+    cairo_stroke(cr);
+    
+    // Стрелка
+    double angle = std::arg(v);
+    double arrow_len = 10.0;
+    double arrow_angle = PI / 6.0;
+    
+    cairo_move_to(cr, x, y);
+    cairo_line_to(cr, x - arrow_len * cos(angle - arrow_angle), 
+                       y + arrow_len * sin(angle - arrow_angle));
+    cairo_move_to(cr, x, y);
+    cairo_line_to(cr, x - arrow_len * cos(angle + arrow_angle), 
+                       y + arrow_len * sin(angle + arrow_angle));
+    cairo_stroke(cr);
+    
+    // Подпись
+    cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
+    cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 14);
+    
+    double mid_x = (cx + x) / 2;
+    double mid_y = (cy + y) / 2;
+    
+    // Смещаем текст перпендикулярно вектору
+    double perp_x = -sin(angle) * 15;
+    double perp_y = cos(angle) * 15;
+    
+    cairo_move_to(cr, mid_x + perp_x, mid_y + perp_y);
+    cairo_show_text(cr, label);
+}
+
+void MainWindow::drawPoint(cairo_t* cr, double x, double y, double radius, GdkRGBA color) {
+    cairo_set_source_rgb(cr, color.red, color.green, color.blue);
+    cairo_arc(cr, x, y, radius, 0, 2 * PI);
+    cairo_fill(cr);
+}
