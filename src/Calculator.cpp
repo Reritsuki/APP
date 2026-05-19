@@ -169,7 +169,9 @@ CalculationResult Calculator::calculate() {
                     result.Uif_angle -= 240.0;
                     break;
                 case 3:
-                    std::cout << "  Схема 3: Uни_angle += 180°, Uик_angle += 180°\n";
+                    std::cout << "  Схема 3: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+                    result.Ufk_angle += 180.0;
+                    result.Uif_angle += 180.0;
                     result.Un_angle += 180.0;
                     result.Uik_angle += 180.0;
                     break;
@@ -195,7 +197,9 @@ CalculationResult Calculator::calculate() {
                     result.Uif_angle -= 120.0;
                     break;
                 case 7:
-                    std::cout << "  Схема 7: Uни_angle += 180°, Uик_angle += 180°\n";
+                    std::cout << "  Схема 7: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+                    result.Ufk_angle += 180.0;
+                    result.Uif_angle += 180.0;
                     result.Un_angle += 180.0;
                     result.Uik_angle += 180.0;
                     break;
@@ -221,7 +225,9 @@ CalculationResult Calculator::calculate() {
                     result.Uif_angle += 120.0;
                     break;
                 case 11:
-                    std::cout << "  Схема 11: Uни_angle += 180°, Uик_angle += 180°\n";
+                    std::cout << "  Схема 11: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+                    result.Ufk_angle += 180.0;
+                    result.Uif_angle += 180.0;
                     result.Un_angle += 180.0;
                     result.Uik_angle += 180.0;
                     break;
