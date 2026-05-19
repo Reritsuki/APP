@@ -48,6 +48,7 @@ private:
     
     // Калькулятор
     Calculator calculator_;
+    CalculationResult last_result_;
     
     // Для перетаскивания
     double pan_offset_x_;

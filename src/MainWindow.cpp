@@ -249,26 +249,26 @@ void MainWindow::onCalculate(MainWindow* self) {
 }
 
 void MainWindow::updateResults() {
-    CalculationResult result = calculator_.calculate();
-    
+    last_result_ = calculator_.calculate();
+
     std::ostringstream oss;
-    oss << "Uфк: " << std::fixed << std::setprecision(2) << std::abs(result.Ufk)
-        << " V, " << std::setprecision(1) << result.Ufk_angle << "°";
+    oss << "Uфк: " << std::fixed << std::setprecision(2) << std::abs(last_result_.Ufk)
+        << " V, " << std::setprecision(1) << last_result_.Ufk_angle << "°";
     gtk_label_set_text(GTK_LABEL(label_Ufk_), oss.str().c_str());
-    
+
     oss.str("");
-    oss << "Uиф: " << std::fixed << std::setprecision(2) << std::abs(result.Uif)
-        << " V, " << std::setprecision(1) << result.Uif_angle << "°";
+    oss << "Uиф: " << std::fixed << std::setprecision(2) << std::abs(last_result_.Uif)
+        << " V, " << std::setprecision(1) << last_result_.Uif_angle << "°";
     gtk_label_set_text(GTK_LABEL(label_Uif_), oss.str().c_str());
-    
+
     oss.str("");
-    oss << "Uни: " << std::fixed << std::setprecision(2) << std::abs(result.Un)
-        << " V, " << std::setprecision(1) << result.Un_angle << "°";
+    oss << "Uни: " << std::fixed << std::setprecision(2) << std::abs(last_result_.Un)
+        << " V, " << std::setprecision(1) << last_result_.Un_angle << "°";
     gtk_label_set_text(GTK_LABEL(label_Un_), oss.str().c_str());
-    
+
     oss.str("");
-    oss << "Uик: " << std::fixed << std::setprecision(2) << std::abs(result.Uik)
-        << " V, " << std::setprecision(1) << result.Uik_angle << "°";
+    oss << "Uик: " << std::fixed << std::setprecision(2) << std::abs(last_result_.Uik)
+        << " V, " << std::setprecision(1) << last_result_.Uik_angle << "°";
     gtk_label_set_text(GTK_LABEL(label_Uik_), oss.str().c_str());
 }
 
@@ -433,8 +433,8 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     double curr_x = cx + v_b.real() * scale;
     double curr_y = cy - v_b.imag() * scale;
 
-    // Получаем расчетные значения
-    CalculationResult res = calculator_.calculate();
+    // Используем сохраненный результат расчета (значения из панели результатов)
+    CalculationResult res = last_result_;
 
     // Рисуем векторы расчетных значений последовательно (head-to-tail)
     struct CalcVec { std::complex<double> val; const char* label; GdkRGBA color; };
