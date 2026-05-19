@@ -434,16 +434,16 @@ void MainWindow::drawTriangle(cairo_t* cr) {
 
     if (ground_idx == 0) { // Фаза A
         auto v = calculator_.getComplexVoltage(data.Ua, data.g_a);
-        start_x = cx + v.real() * scale;
-        start_y = cy - v.imag() * scale;
+        start_x = cx - v.imag() * scale;
+        start_y = cy - v.real() * scale;
     } else if (ground_idx == 1) { // Фаза B
         auto v = calculator_.getComplexVoltage(data.Ub, data.g_b);
-        start_x = cx + v.real() * scale;
-        start_y = cy - v.imag() * scale;
+        start_x = cx - v.imag() * scale;
+        start_y = cy - v.real() * scale;
     } else { // Фаза C
         auto v = calculator_.getComplexVoltage(data.Uc, data.g_c);
-        start_x = cx + v.real() * scale;
-        start_y = cy - v.imag() * scale;
+        start_x = cx - v.imag() * scale;
+        start_y = cy - v.real() * scale;
     }
 
     // Используем сохраненный результат расчета
@@ -466,8 +466,9 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     cairo_set_font_size(cr, 13);
 
     for (auto& v : vecs) {
-        double next_x = curr_x + v.val.real() * scale;
-        double next_y = curr_y - v.val.imag() * scale;
+        // Поворот на 90°: 0° теперь вертикально вверх
+        double next_x = curr_x - v.val.imag() * scale;
+        double next_y = curr_y - v.val.real() * scale;
 
         // Вектор
         cairo_set_source_rgb(cr, v.color.red, v.color.green, v.color.blue);
@@ -475,8 +476,8 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
 
-        // Стрелка
-        double angle = std::arg(v.val);
+        // Стрелка (угол поворота + 90°)
+        double angle = std::arg(v.val) + PI / 2.0;
         double al = 10.0, aa = PI/6.0;
         cairo_move_to(cr, next_x, next_y);
         cairo_line_to(cr, next_x - al*cos(angle-aa), next_y + al*sin(angle-aa));
@@ -522,45 +523,46 @@ void MainWindow::drawTriangle(cairo_t* cr) {
 void MainWindow::drawVector(cairo_t* cr, std::complex<double> v, const char* label, GdkRGBA color) {
     int width = gtk_widget_get_allocated_width(drawing_area_);
     int height = gtk_widget_get_allocated_height(drawing_area_);
-    
+
     double cx = width / 2.0 + pan_offset_x_;
     double cy = height / 2.0 + pan_offset_y_;
-    
-    double x = cx + v.real();
-    double y = cy - v.imag();
-    
+
+    // Поворот на 90°: 0° теперь вертикально вверх
+    double x = cx - v.imag();
+    double y = cy - v.real();
+
     // Линия вектора
     cairo_set_source_rgb(cr, color.red, color.green, color.blue);
     cairo_set_line_width(cr, 2.0);
     cairo_move_to(cr, cx, cy);
     cairo_line_to(cr, x, y);
     cairo_stroke(cr);
-    
-    // Стрелка
-    double angle = std::arg(v);
+
+    // Стрелка (угол поворота + 90°)
+    double angle = std::arg(v) + PI / 2.0;
     double arrow_len = 10.0;
     double arrow_angle = PI / 6.0;
-    
+
     cairo_move_to(cr, x, y);
-    cairo_line_to(cr, x - arrow_len * cos(angle - arrow_angle), 
+    cairo_line_to(cr, x - arrow_len * cos(angle - arrow_angle),
                        y + arrow_len * sin(angle - arrow_angle));
     cairo_move_to(cr, x, y);
-    cairo_line_to(cr, x - arrow_len * cos(angle + arrow_angle), 
+    cairo_line_to(cr, x - arrow_len * cos(angle + arrow_angle),
                        y + arrow_len * sin(angle + arrow_angle));
     cairo_stroke(cr);
-    
+
     // Подпись
     cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
     cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 14);
-    
+
     double mid_x = (cx + x) / 2;
     double mid_y = (cy + y) / 2;
-    
+
     // Смещаем текст перпендикулярно вектору
     double perp_x = -sin(angle) * 15;
     double perp_y = cos(angle) * 15;
-    
+
     cairo_move_to(cr, mid_x + perp_x, mid_y + perp_y);
     cairo_show_text(cr, label);
 }
