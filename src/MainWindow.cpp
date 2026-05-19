@@ -430,13 +430,13 @@ void MainWindow::drawTriangle(cairo_t* cr) {
 
     // Точка отсчета треугольника - конец вектора Ub
     auto v_b = calculator_.getComplexVoltage(data.Ub, data.g_b);
-    double off_x = v_b.real() * scale;
-    double off_y = -v_b.imag() * scale;
+    double curr_x = cx + v_b.real() * scale;
+    double curr_y = cy - v_b.imag() * scale;
 
     // Получаем расчетные значения
     CalculationResult res = calculator_.calculate();
 
-    // Рисуем векторы расчетных значений из конца Ub
+    // Рисуем векторы расчетных значений последовательно (head-to-tail)
     struct CalcVec { std::complex<double> val; const char* label; GdkRGBA color; };
     CalcVec vecs[] = {
         {res.Un,  "Uни", {0.1, 0.8, 0.3, 1.0}},
@@ -450,56 +450,40 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     cairo_set_font_size(cr, 13);
 
     for (auto& v : vecs) {
-        double x = cx + off_x + v.val.real() * scale;
-        double y = cy + off_y - v.val.imag() * scale;
+        double next_x = curr_x + v.val.real() * scale;
+        double next_y = curr_y - v.val.imag() * scale;
 
         // Вектор
         cairo_set_source_rgb(cr, v.color.red, v.color.green, v.color.blue);
-        cairo_move_to(cr, cx + off_x, cy + off_y);
-        cairo_line_to(cr, x, y);
+        cairo_move_to(cr, curr_x, curr_y);
+        cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
 
         // Стрелка
         double angle = std::arg(v.val);
         double al = 8.0, aa = PI/6.0;
-        cairo_move_to(cr, x, y);
-        cairo_line_to(cr, x - al*cos(angle-aa), y + al*sin(angle-aa));
-        cairo_move_to(cr, x, y);
-        cairo_line_to(cr, x - al*cos(angle+aa), y + al*sin(angle+aa));
+        cairo_move_to(cr, next_x, next_y);
+        cairo_line_to(cr, next_x - al*cos(angle-aa), next_y + al*sin(angle-aa));
+        cairo_move_to(cr, next_x, next_y);
+        cairo_line_to(cr, next_x - al*cos(angle+aa), next_y + al*sin(angle+aa));
         cairo_stroke(cr);
 
         // Подпись
         cairo_set_source_rgb(cr, 0.1, 0.1, 0.1);
-        double mx = (cx + off_x + x)/2.0;
-        double my = (cy + off_y + y)/2.0;
+        double mx = (curr_x + next_x)/2.0;
+        double my = (curr_y + next_y)/2.0;
         double px = -sin(angle)*12;
         double py = cos(angle)*12;
         cairo_move_to(cr, mx + px, my + py);
         cairo_show_text(cr, v.label);
 
         // Точка на конце
-        drawPoint(cr, x, y, 4, v.color);
+        drawPoint(cr, next_x, next_y, 4, v.color);
+
+        // Переходим к следующей точке
+        curr_x = next_x;
+        curr_y = next_y;
     }
-
-    // Соединяем концы векторов в треугольник
-    double x_un = cx + off_x + res.Un.real()*scale;
-    double y_un = cy + off_y - res.Un.imag()*scale;
-    double x_uif = cx + off_x + res.Uif.real()*scale;
-    double y_uif = cy + off_y - res.Uif.imag()*scale;
-    double x_ufk = cx + off_x + res.Ufk.real()*scale;
-    double y_ufk = cy + off_y - res.Ufk.imag()*scale;
-    double x_uik = cx + off_x + res.Uik.real()*scale;
-    double y_uik = cy + off_y - res.Uik.imag()*scale;
-
-    cairo_set_source_rgb(cr, 0.4, 0.4, 0.4);
-    cairo_set_line_width(cr, 1.5);
-    cairo_set_dash(cr, nullptr, 0, 0);
-    cairo_move_to(cr, x_un, y_un);
-    cairo_line_to(cr, x_uif, y_uif);
-    cairo_line_to(cr, x_ufk, y_ufk);
-    cairo_line_to(cr, x_uik, y_uik);
-    cairo_close_path(cr);
-    cairo_stroke(cr);
 }
 
 void MainWindow::drawVector(cairo_t* cr, std::complex<double> v, const char* label, GdkRGBA color) {
