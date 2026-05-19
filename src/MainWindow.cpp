@@ -416,7 +416,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     double cy = height / 2.0 + pan_offset_y_;
     double scale = std::min(width, height) * 0.35 * zoom_;
 
-    // Читаем входные данные для определения масштаба и точки отсчета
+    // Читаем входные данные для определения масштаба
     InputData data;
     data.Ua = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ua_)), NULL);
     data.Ub = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ub_)), NULL);
@@ -428,24 +428,40 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     double max_input = std::max({data.Ua, data.Ub, data.Uc});
     if (max_input > 0) scale /= max_input;
 
-    // Точка отсчета треугольника - конец вектора Ub
-    auto v_b = calculator_.getComplexVoltage(data.Ub, data.g_b);
-    double curr_x = cx + v_b.real() * scale;
-    double curr_y = cy - v_b.imag() * scale;
+    // Определяем начальную точку треугольника (конец заземлённой фазы)
+    int ground_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(combo_ground_));
+    double start_x = cx, start_y = cy;
 
-    // Используем сохраненный результат расчета (значения из панели результатов)
+    if (ground_idx == 0) { // Фаза A
+        auto v = calculator_.getComplexVoltage(data.Ua, data.g_a);
+        start_x = cx + v.real() * scale;
+        start_y = cy - v.imag() * scale;
+    } else if (ground_idx == 1) { // Фаза B
+        auto v = calculator_.getComplexVoltage(data.Ub, data.g_b);
+        start_x = cx + v.real() * scale;
+        start_y = cy - v.imag() * scale;
+    } else { // Фаза C
+        auto v = calculator_.getComplexVoltage(data.Uc, data.g_c);
+        start_x = cx + v.real() * scale;
+        start_y = cy - v.imag() * scale;
+    }
+
+    // Используем сохраненный результат расчета
     CalculationResult res = last_result_;
 
-    // Рисуем векторы расчетных значений последовательно (head-to-tail)
+    // Порядок векторов как в референсной программе: Uфк -> Uиф -> Uни -> Uик
     struct CalcVec { std::complex<double> val; const char* label; GdkRGBA color; };
     CalcVec vecs[] = {
-        {res.Un,  "Uни", {0.1, 0.8, 0.3, 1.0}},
-        {res.Uif, "Uиф", {0.2, 0.7, 0.9, 1.0}},
-        {res.Ufk, "Uфк", {0.9, 0.3, 0.0, 1.0}},
-        {res.Uik, "Uик", {0.7, 0.0, 0.7, 1.0}}
+        {res.Ufk, "Uфк", {0.9, 0.1, 0.1, 1.0}}, // Красный
+        {res.Uif, "Uиф", {0.1, 0.9, 0.1, 1.0}}, // Зеленый
+        {res.Un,  "Uни", {0.1, 0.1, 0.9, 1.0}}, // Синий
+        {res.Uik, "Uик", {0.9, 0.9, 0.1, 1.0}}  // Желтый
     };
 
-    cairo_set_line_width(cr, 2.0);
+    double curr_x = start_x;
+    double curr_y = start_y;
+
+    cairo_set_line_width(cr, 3.5);
     cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 13);
 
@@ -461,29 +477,46 @@ void MainWindow::drawTriangle(cairo_t* cr) {
 
         // Стрелка
         double angle = std::arg(v.val);
-        double al = 8.0, aa = PI/6.0;
+        double al = 10.0, aa = PI/6.0;
         cairo_move_to(cr, next_x, next_y);
         cairo_line_to(cr, next_x - al*cos(angle-aa), next_y + al*sin(angle-aa));
         cairo_move_to(cr, next_x, next_y);
         cairo_line_to(cr, next_x - al*cos(angle+aa), next_y + al*sin(angle+aa));
         cairo_stroke(cr);
 
-        // Подпись
-        cairo_set_source_rgb(cr, 0.1, 0.1, 0.1);
+        // Подпись (смещаем в сторону от вектора)
+        cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);
         double mx = (curr_x + next_x)/2.0;
         double my = (curr_y + next_y)/2.0;
-        double px = -sin(angle)*12;
-        double py = cos(angle)*12;
+        double px = -sin(angle)*15;
+        double py = cos(angle)*15;
         cairo_move_to(cr, mx + px, my + py);
         cairo_show_text(cr, v.label);
 
-        // Точка на конце
-        drawPoint(cr, next_x, next_y, 4, v.color);
+        // Точка начала вектора
+        cairo_arc(cr, curr_x, curr_y, 5.0, 0, 2 * PI);
+        cairo_set_source_rgb(cr, v.color.red, v.color.green, v.color.blue);
+        cairo_fill(cr);
 
         // Переходим к следующей точке
         curr_x = next_x;
         curr_y = next_y;
     }
+
+    // Точка в конце последнего вектора
+    cairo_arc(cr, curr_x, curr_y, 5.0, 0, 2 * PI);
+    cairo_set_source_rgb(cr, 0.9, 0.9, 0.1);
+    cairo_fill(cr);
+
+    // Замыкающая пунктирная линия от конца Uик к началу треугольника
+    cairo_set_source_rgb(cr, 0.5, 0.5, 0.5);
+    cairo_set_line_width(cr, 1.5);
+    double dashes[] = {5.0, 5.0};
+    cairo_set_dash(cr, dashes, 2, 0);
+    cairo_move_to(cr, curr_x, curr_y);
+    cairo_line_to(cr, start_x, start_y);
+    cairo_stroke(cr);
+    cairo_set_dash(cr, nullptr, 0, 0);
 }
 
 void MainWindow::drawVector(cairo_t* cr, std::complex<double> v, const char* label, GdkRGBA color) {
