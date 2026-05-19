@@ -35,7 +35,6 @@ private:
     GtkWidget* settings_grid_;
     GtkWidget* combo_scheme_;
     GtkWidget* combo_ground_;
-    GtkWidget* combo_direction_;
     GtkWidget* combo_ratio_;
     
     // Панель результатов

@@ -13,8 +13,8 @@ MainWindow::MainWindow()
       entry_Ua_(nullptr), entry_Ub_(nullptr), entry_Uc_(nullptr),
       entry_ga_(nullptr), entry_gb_(nullptr), entry_gc_(nullptr),
       settings_frame_(nullptr), settings_grid_(nullptr),
-      combo_scheme_(nullptr), combo_ground_(nullptr), 
-      combo_direction_(nullptr), combo_ratio_(nullptr),
+      combo_scheme_(nullptr), combo_ground_(nullptr),
+      combo_ratio_(nullptr),
       result_frame_(nullptr), result_grid_(nullptr),
       label_Ufk_(nullptr), label_Uif_(nullptr), label_Un_(nullptr), label_Uik_(nullptr),
       pan_offset_x_(0.0), pan_offset_y_(0.0), zoom_(1.0),
@@ -162,18 +162,6 @@ void MainWindow::createSettingsPanel() {
     }), this);
     gtk_grid_attach(GTK_GRID(settings_grid_), combo_ground_, 1, 1, 1, 1);
 
-    // Направление
-    gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Направление"), 0, 2, 1, 1);
-    combo_direction_ = gtk_combo_box_text_new();
-    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_direction_), "Совпадает");
-    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_direction_), "Не совпадает");
-    gtk_combo_box_set_active(GTK_COMBO_BOX(combo_direction_), 0);
-    g_signal_connect(combo_direction_, "changed", G_CALLBACK(+[](GtkWidget*, gpointer data) {
-        MainWindow* self = static_cast<MainWindow*>(data);
-        self->onCalculate(self);
-    }), this);
-    gtk_grid_attach(GTK_GRID(settings_grid_), combo_direction_, 1, 2, 1, 1);
-
     // Коэффициент трансформации
     gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Коэффициент"), 0, 3, 1, 1);
     combo_ratio_ = gtk_combo_box_text_new();
@@ -249,10 +237,7 @@ void MainWindow::onCalculate(MainWindow* self) {
     if (ground_idx == 0) settings.ground_phase = GroundPhase::A;
     else if (ground_idx == 1) settings.ground_phase = GroundPhase::B;
     else settings.ground_phase = GroundPhase::C;
-    
-    int dir_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(self->combo_direction_));
-    settings.direction = (dir_idx == 0) ? Direction::SAME : Direction::OPPOSITE;
-    
+
     int ratio_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(self->combo_ratio_));
     switch (ratio_idx) {
         case 0: settings.ratio = 1.0 / sqrt(3.0); break;

@@ -15,12 +15,10 @@ struct InputData {
 };
 
 enum class GroundPhase { A, B, C };
-enum class Direction { SAME, OPPOSITE };
 
 struct TransformerSettings {
     int scheme = 1;
     GroundPhase ground_phase = GroundPhase::A;
-    Direction direction = Direction::SAME;
     double ratio = 1.0;
 };
 
