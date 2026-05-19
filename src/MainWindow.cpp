@@ -110,14 +110,18 @@ void MainWindow::createInputPanel() {
     entry_gc_ = gtk_entry_new();
     gtk_entry_set_text(GTK_ENTRY(entry_gc_), "120");
     gtk_grid_attach(GTK_GRID(input_grid_), entry_gc_, 2, 3, 1, 1);
-    
-    // Кнопка расчета
-    GtkWidget* btn_calculate = gtk_button_new_with_label("Рассчитать");
-    g_signal_connect(btn_calculate, "clicked", G_CALLBACK(+[](GtkWidget*, gpointer data) {
+
+    // Автоматический перерасчёт при изменении любого поля
+    auto auto_calc = G_CALLBACK(+[](GtkWidget*, gpointer data) {
         MainWindow* self = static_cast<MainWindow*>(data);
         self->onCalculate(self);
-    }), this);
-    gtk_grid_attach(GTK_GRID(input_grid_), btn_calculate, 0, 4, 3, 1);
+    });
+    g_signal_connect(entry_Ua_, "changed", auto_calc, this);
+    g_signal_connect(entry_ga_, "changed", auto_calc, this);
+    g_signal_connect(entry_Ub_, "changed", auto_calc, this);
+    g_signal_connect(entry_gb_, "changed", auto_calc, this);
+    g_signal_connect(entry_Uc_, "changed", auto_calc, this);
+    g_signal_connect(entry_gc_, "changed", auto_calc, this);
 }
 
 void MainWindow::createSettingsPanel() {
@@ -139,8 +143,12 @@ void MainWindow::createSettingsPanel() {
         g_free(text);
     }
     gtk_combo_box_set_active(GTK_COMBO_BOX(combo_scheme_), 0);
+    g_signal_connect(combo_scheme_, "changed", G_CALLBACK(+[](GtkWidget*, gpointer data) {
+        MainWindow* self = static_cast<MainWindow*>(data);
+        self->onCalculate(self);
+    }), this);
     gtk_grid_attach(GTK_GRID(settings_grid_), combo_scheme_, 1, 0, 1, 1);
-    
+
     // Заземленная фаза
     gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Заземление"), 0, 1, 1, 1);
     combo_ground_ = gtk_combo_box_text_new();
@@ -148,16 +156,24 @@ void MainWindow::createSettingsPanel() {
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "B");
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "C");
     gtk_combo_box_set_active(GTK_COMBO_BOX(combo_ground_), 0);
+    g_signal_connect(combo_ground_, "changed", G_CALLBACK(+[](GtkWidget*, gpointer data) {
+        MainWindow* self = static_cast<MainWindow*>(data);
+        self->onCalculate(self);
+    }), this);
     gtk_grid_attach(GTK_GRID(settings_grid_), combo_ground_, 1, 1, 1, 1);
-    
+
     // Направление
     gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Направление"), 0, 2, 1, 1);
     combo_direction_ = gtk_combo_box_text_new();
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_direction_), "Совпадает");
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_direction_), "Не совпадает");
     gtk_combo_box_set_active(GTK_COMBO_BOX(combo_direction_), 0);
+    g_signal_connect(combo_direction_, "changed", G_CALLBACK(+[](GtkWidget*, gpointer data) {
+        MainWindow* self = static_cast<MainWindow*>(data);
+        self->onCalculate(self);
+    }), this);
     gtk_grid_attach(GTK_GRID(settings_grid_), combo_direction_, 1, 2, 1, 1);
-    
+
     // Коэффициент трансформации
     gtk_grid_attach(GTK_GRID(settings_grid_), gtk_label_new("Коэффициент"), 0, 3, 1, 1);
     combo_ratio_ = gtk_combo_box_text_new();
@@ -166,6 +182,10 @@ void MainWindow::createSettingsPanel() {
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ratio_), "√3");
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ratio_), "5");
     gtk_combo_box_set_active(GTK_COMBO_BOX(combo_ratio_), 1);
+    g_signal_connect(combo_ratio_, "changed", G_CALLBACK(+[](GtkWidget*, gpointer data) {
+        MainWindow* self = static_cast<MainWindow*>(data);
+        self->onCalculate(self);
+    }), this);
     gtk_grid_attach(GTK_GRID(settings_grid_), combo_ratio_, 1, 3, 1, 1);
 }
 
