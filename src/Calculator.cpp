@@ -135,8 +135,52 @@ CalculationResult Calculator::calculate() {
             result.Un_angle += 180.0;
             result.Uik_angle += 180.0;
             break;
+        case 5:
+            std::cout << "  Схема 5: без корректировок\n";
+            break;
+        case 6:
+            std::cout << "  Схема 6: Uфk_angle += 120° (инверсия), Uиф_angle -= 120° (инверсия)\n";
+            result.Ufk_angle += 120.0;
+            result.Uif_angle -= 120.0;
+            break;
+        case 7:
+            std::cout << "  Схема 7: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk_angle += 180.0;
+            result.Uif_angle += 180.0;
+            result.Un_angle += 180.0;
+            result.Uik_angle += 180.0;
+            break;
+        case 8:
+            std::cout << "  Схема 8: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk_angle += 180.0;
+            result.Uif_angle += 180.0;
+            result.Un_angle += 180.0;
+            result.Uik_angle += 180.0;
+            break;
+        case 9:
+            std::cout << "  Схема 9: без корректировок\n";
+            break;
+        case 10:
+            std::cout << "  Схема 10: Uфk_angle -= 120° (инверсия), Uиф_angle += 120° (инверсия)\n";
+            result.Ufk_angle -= 120.0;
+            result.Uif_angle += 120.0;
+            break;
+        case 11:
+            std::cout << "  Схема 11: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk_angle += 180.0;
+            result.Uif_angle += 180.0;
+            result.Un_angle += 180.0;
+            result.Uik_angle += 180.0;
+            break;
+        case 12:
+            std::cout << "  Схема 12: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk_angle += 180.0;
+            result.Uif_angle += 180.0;
+            result.Un_angle += 180.0;
+            result.Uik_angle += 180.0;
+            break;
         default:
-            std::cout << "  Схема " << scheme << ": без корректировок (используется логика фазы A)\n";
+            std::cout << "  Схема " << scheme << ": неизвестная схема\n";
             break;
     }
     
