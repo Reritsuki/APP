@@ -78,163 +78,65 @@ CalculationResult Calculator::calculate() {
     double ang_UaUc = getAngleDeg(sum_UaUc);
     double ang_UbUa = getAngleDeg(sum_UbUa);
     
-    GroundPhase gp = settings_.ground_phase;
     int scheme = settings_.scheme;
-    
+
     std::cout << "\nБазовые углы [0,360):\n";
     std::cout << "  arg(Ua)=" << ang_Ua << "°, arg(Ub)=" << ang_Ub << "°, arg(Uc)=" << ang_Uc << "°\n";
     std::cout << "  arg(Ub+Uc)=" << ang_UbUc << "°, arg(Ua+Uc)=" << ang_UaUc << "°, arg(Ub+Ua)=" << ang_UbUa << "°\n";
-    
-    // 1. Базовые комплексные значения и углы по группам заземления
-    if (gp == GroundPhase::A) {
-        std::cout << "\n--- Группа: Фаза A заземлена ---\n";
-        
-        result.Ufk = Ub_comp * ratio;
-        result.Uif = Uc_comp * ratio;
-        result.Un = Ua_comp * ratio;
-        result.Uik = sum_UbUc * ratio;
-        
-        result.Ufk_angle = ang_Ub;
-        result.Uif_angle = ang_Uc;
-        result.Un_angle = ang_Ua;
-        result.Uik_angle = ang_UbUc;
-        
-        std::cout << "Базовые значения:\n";
-        std::cout << "  Uфк = Ub × ratio = " << result.Ufk << " (|Uфк|=" << std::abs(result.Ufk) << ")\n";
-        std::cout << "  Uиф = Uc × ratio = " << result.Uif << " (|Uиф|=" << std::abs(result.Uif) << ")\n";
-        std::cout << "  Uни = Ua × ratio = " << result.Un << " (|Uни|=" << std::abs(result.Un) << ")\n";
-        std::cout << "  Uик = (Ub+Uc) × ratio = " << result.Uik << " (|Uик|=" << std::abs(result.Uik) << ")\n";
-    } 
-    else if (gp == GroundPhase::B) {
-        std::cout << "\n--- Группа: Фаза B заземлена ---\n";
-        
-        result.Ufk = Ua_comp * ratio;
-        result.Uif = Uc_comp * ratio;
-        result.Un = Ub_comp * ratio;
-        result.Uik = sum_UaUc * ratio;
-        
-        result.Ufk_angle = ang_Ua;
-        result.Uif_angle = ang_Uc;
-        result.Un_angle = ang_Ub;
-        result.Uik_angle = ang_UaUc;
-        
-        std::cout << "Базовые значения:\n";
-        std::cout << "  Uфк = Ua × ratio = " << result.Ufk << " (|Uфк|=" << std::abs(result.Ufk) << ")\n";
-        std::cout << "  Uиф = Uc × ratio = " << result.Uif << " (|Uиф|=" << std::abs(result.Uif) << ")\n";
-        std::cout << "  Uни = Ub × ratio = " << result.Un << " (|Uни|=" << std::abs(result.Un) << ")\n";
-        std::cout << "  Uик = (Ua+Uc) × ratio = " << result.Uik << " (|Uик|=" << std::abs(result.Uik) << ")\n";
-    } 
-    else { // GroundPhase::C
-        std::cout << "\n--- Группа: Фаза C заземлена ---\n";
-        
-        result.Ufk = Ua_comp * ratio;
-        result.Uif = Ub_comp * ratio;
-        result.Un = Uc_comp * ratio;
-        result.Uik = sum_UbUa * ratio;
-        
-        result.Ufk_angle = ang_Ua;
-        result.Uif_angle = ang_Ub;
-        result.Un_angle = ang_Uc;
-        result.Uik_angle = ang_UbUa;
-        
-        std::cout << "Базовые значения:\n";
-        std::cout << "  Uфк = Ua × ratio = " << result.Ufk << " (|Uфк|=" << std::abs(result.Ufk) << ")\n";
-        std::cout << "  Uиф = Ub × ratio = " << result.Uif << " (|Uиф|=" << std::abs(result.Uif) << ")\n";
-        std::cout << "  Uни = Uc × ratio = " << result.Un << " (|Uни|=" << std::abs(result.Un) << ")\n";
-        std::cout << "  Uик = (Ub+Ua) × ratio = " << result.Uik << " (|Uик|=" << std::abs(result.Uik) << ")\n";
-    }
-    
+
+    // 1. Базовые комплексные значения и углы (не зависят от заземления)
+    std::cout << "\n--- Расчет базовых значений ---\n";
+
+    result.Ufk = Ub_comp * ratio;
+    result.Uif = Uc_comp * ratio;
+    result.Un = Ua_comp * ratio;
+    result.Uik = sum_UbUc * ratio;
+
+    result.Ufk_angle = ang_Ub;
+    result.Uif_angle = ang_Uc;
+    result.Un_angle = ang_Ua;
+    result.Uik_angle = ang_UbUc;
+
+    std::cout << "Базовые значения:\n";
+    std::cout << "  Uфк = Ub × ratio = " << result.Ufk << " (|Uфк|=" << std::abs(result.Ufk) << ")\n";
+    std::cout << "  Uиф = Uc × ratio = " << result.Uif << " (|Uиф|=" << std::abs(result.Uif) << ")\n";
+    std::cout << "  Uни = Ua × ratio = " << result.Un << " (|Uни|=" << std::abs(result.Un) << ")\n";
+    std::cout << "  Uик = (Ub+Uc) × ratio = " << result.Uik << " (|Uик|=" << std::abs(result.Uik) << ")\n";
+
     std::cout << "\nБазовые углы до корректировки:\n";
     std::cout << "  Uфk_angle = " << result.Ufk_angle << "°\n";
     std::cout << "  Uиф_angle = " << result.Uif_angle << "°\n";
     std::cout << "  Uни_angle = " << result.Un_angle << "°\n";
     std::cout << "  Uик_angle = " << result.Uik_angle << "°\n";
-    
+
     // 2. Применяем корректировки углов согласно math.txt и схемам
     std::cout << "\nКорректировки углов (Схема " << scheme << "):\n";
-    
-    switch (gp) {
-        case GroundPhase::A:
-            switch (scheme) {
-                case 1: 
-                    std::cout << "  Схема 1: без корректировок\n";
-                    // Uфк = Ub (угол 240° ≡ -120°), Uиф = Uc (угол 120°)
-                    break;
-                case 2:
-                    // Схема 2: инверсия направления обмоток меняет фазы
-                    // Uфк = Ub с поворотом на +240° (или -120°) → 240° + 240° = 480° ≡ 120°
-                    // Uиф = Uc с поворотом на -240° (или +120°) → 120° - 240° = -120°
-                    std::cout << "  Схема 2: Uфk_angle += 240° (инверсия), Uиф_angle -= 240° (инверсия)\n";
-                    result.Ufk_angle += 240.0;
-                    result.Uif_angle -= 240.0;
-                    break;
-                case 3:
-                    std::cout << "  Схема 3: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Un_angle += 180.0;
-                    result.Uik_angle += 180.0;
-                    break;
-                case 4:
-                    std::cout << "  Схема 4: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Ufk_angle += 240.0;
-                    result.Uif_angle -= 240.0;
-                    result.Un_angle += 180.0;
-                    result.Uik_angle += 180.0;
-                    break;
-            }
+
+    switch (scheme) {
+        case 1:
+            std::cout << "  Схема 1: без корректировок\n";
             break;
-            
-        case GroundPhase::B:
-            switch (scheme) {
-                case 5: 
-                    std::cout << "  Схема 5: без корректировок\n";
-                    break;
-                case 6:
-                    // Схема 6: инверсия направления
-                    std::cout << "  Схема 6: Uфk_angle += 120° (инверсия), Uиф_angle -= 120° (инверсия)\n";
-                    result.Ufk_angle += 120.0;
-                    result.Uif_angle -= 120.0;
-                    break;
-                case 7:
-                    std::cout << "  Схема 7: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Un_angle += 180.0;
-                    result.Uik_angle += 180.0;
-                    break;
-                case 8:
-                    std::cout << "  Схема 8: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Ufk_angle += 180.0;
-                    result.Uif_angle += 180.0;
-                    result.Un_angle += 180.0;
-                    result.Uik_angle += 180.0;
-                    break;
-            }
+        case 2:
+            std::cout << "  Схема 2: Uфk_angle += 240° (инверсия), Uиф_angle -= 240° (инверсия)\n";
+            result.Ufk_angle += 240.0;
+            result.Uif_angle -= 240.0;
             break;
-            
-        case GroundPhase::C:
-            switch (scheme) {
-                case 9: 
-                    std::cout << "  Схема 9: без корректировок\n";
-                    break;
-                case 10:
-                    // Схема 10: инверсия направления
-                    std::cout << "  Схема 10: Uфk_angle -= 120° (инверсия), Uиф_angle += 120° (инверсия)\n";
-                    result.Ufk_angle -= 120.0;
-                    result.Uif_angle += 120.0;
-                    break;
-                case 11:
-                    std::cout << "  Схема 11: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Ufk_angle += 180.0;
-                    result.Uif_angle += 180.0;
-                    result.Un_angle += 180.0;
-                    result.Uik_angle += 180.0;
-                    break;
-                case 12:
-                    std::cout << "  Схема 12: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-                    result.Ufk_angle += 180.0;
-                    result.Uif_angle += 180.0;
-                    result.Un_angle += 180.0;
-                    result.Uik_angle += 180.0;
-                    break;
-            }
+        case 3:
+            std::cout << "  Схема 3: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk_angle += 180.0;
+            result.Uif_angle += 180.0;
+            result.Un_angle += 180.0;
+            result.Uik_angle += 180.0;
+            break;
+        case 4:
+            std::cout << "  Схема 4: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk_angle += 180.0;
+            result.Uif_angle += 180.0;
+            result.Un_angle += 180.0;
+            result.Uik_angle += 180.0;
+            break;
+        default:
+            std::cout << "  Схема " << scheme << ": без корректировок (используется логика фазы A)\n";
             break;
     }
     
