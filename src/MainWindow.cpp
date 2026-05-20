@@ -155,7 +155,7 @@ void MainWindow::createSettingsPanel() {
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "A");
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "B");
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo_ground_), "C");
-    gtk_combo_box_set_active(GTK_COMBO_BOX(combo_ground_), 0);
+    gtk_combo_box_set_active(GTK_COMBO_BOX(combo_ground_), 1);
     g_signal_connect(combo_ground_, "changed", G_CALLBACK(+[](GtkWidget*, gpointer data) {
         MainWindow* self = static_cast<MainWindow*>(data);
         self->onCalculate(self);
@@ -366,21 +366,19 @@ void MainWindow::drawAxes(cairo_t* cr, int width, int height) {
     cairo_set_source_rgb(cr, 0.3, 0.3, 0.3);
     cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
     cairo_set_font_size(cr, 12);
-    
+
     cairo_move_to(cr, width - 20, cy - 5);
     cairo_show_text(cr, "Re");
-    cairo_move_to(cr, cx + 5, 15);
-    cairo_show_text(cr, "Im");
 }
 
 void MainWindow::drawStar(cairo_t* cr) {
     int width = gtk_widget_get_allocated_width(drawing_area_);
     int height = gtk_widget_get_allocated_height(drawing_area_);
-    
+
     double cx = width / 2.0 + pan_offset_x_;
     double cy = height / 2.0 + pan_offset_y_;
     double scale = std::min(width, height) * 0.35 * zoom_;
-    
+
     // Читаем входные данные
     InputData data;
     data.Ua = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_Ua_)), NULL);
@@ -389,26 +387,26 @@ void MainWindow::drawStar(cairo_t* cr) {
     data.g_a = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_ga_)), NULL);
     data.g_b = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gb_)), NULL);
     data.g_c = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gc_)), NULL);
-    
+
     // Находим максимальное напряжение для масштабирования
     double max_v = std::max({data.Ua, data.Ub, data.Uc});
     if (max_v > 0) {
         scale /= max_v;
     }
-    
-    // Рисуем векторы звезды
+
+    // Рисуем векторы звезды - используем калькулятор для пересчета
     auto v_a = calculator_.getComplexVoltage(data.Ua, data.g_a);
     auto v_b = calculator_.getComplexVoltage(data.Ub, data.g_b);
     auto v_c = calculator_.getComplexVoltage(data.Uc, data.g_c);
-    
+
     GdkRGBA color_a = {1.0, 0.0, 0.0, 1.0};  // Красный
     GdkRGBA color_b = {0.0, 1.0, 0.0, 1.0};  // Зеленый
     GdkRGBA color_c = {0.0, 0.0, 1.0, 1.0};  // Синий
-    
+
     drawVector(cr, v_a * scale, "Ua", color_a);
     drawVector(cr, v_b * scale, "Ub", color_b);
     drawVector(cr, v_c * scale, "Uc", color_c);
-    
+
     // Центральная точка
     drawPoint(cr, cx, cy, 4, GdkRGBA{0.0, 0.0, 0.0, 1.0});
 }
@@ -434,9 +432,11 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     if (max_input > 0) scale /= max_input;
 
     // Определяем начальную точку треугольника (конец заземлённой фазы)
+    // ВАЖНО: используем last_result_, который уже содержит пересчитанные значения для текущей схемы
     int ground_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(combo_ground_));
     double start_x = cx, start_y = cy;
 
+    // Для начальной точки используем комплексное напряжение заземленной фазы из входных данных
     if (ground_idx == 0) { // Фаза A
         auto v = calculator_.getComplexVoltage(data.Ua, data.g_a);
         start_x = cx - v.imag() * scale;
@@ -451,7 +451,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         start_y = cy - v.real() * scale;
     }
 
-    // Используем сохраненный результат расчета
+    // Используем сохраненный результат расчета (уже содержит корректные значения для текущей схемы)
     CalculationResult res = last_result_;
 
     // Порядок векторов как в референсной программе: Uфк -> Uиф -> Uни -> Uик

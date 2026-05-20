@@ -162,15 +162,13 @@ CalculationResult Calculator::calculate() {
             break;
         case 3:
             std::cout << "  Схема 3: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Ufk_angle += 180.0;
-            result.Uif_angle += 180.0;
             result.Un_angle += 180.0;
             result.Uik_angle += 180.0;
             break;
         case 4:
             std::cout << "  Схема 4: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Ufk_angle += 180.0;
-            result.Uif_angle += 180.0;
+            result.Ufk_angle += 240.0;
+            result.Uif_angle -= 240.0;
             result.Un_angle += 180.0;
             result.Uik_angle += 180.0;
             break;
@@ -179,16 +177,24 @@ CalculationResult Calculator::calculate() {
             break;
         case 6:
             std::cout << "  Схема 6: Uфk_angle -= 120°, Uиф_angle += 120°\n";
+            result.Ufk *= -1.0;  // Инверсия
+            result.Uif *= -1.0;  // Инверсия
             result.Ufk_angle -= 120.0;
             result.Uif_angle += 120.0;
             break;
         case 7:
             std::cout << "  Схема 7: Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Un *= -1.0;
+            result.Uik *= -1.0;
             result.Un_angle += 180.0;
             result.Uik_angle += 180.0;
             break;
         case 8:
             std::cout << "  Схема 8: Uфk_angle -= 120°, Uиф_angle += 120°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk *= -1.0;
+            result.Uif *= -1.0;
+            result.Un *= -1.0;
+            result.Uik *= -1.0;
             result.Ufk_angle -= 120.0;
             result.Uif_angle += 120.0;
             result.Un_angle += 180.0;
@@ -199,16 +205,24 @@ CalculationResult Calculator::calculate() {
             break;
         case 10:
             std::cout << "  Схема 10: Uфk_angle += 120°, Uиф_angle -= 120°\n";
+            result.Ufk *= -1.0;  // Инверсия
+            result.Uif *= -1.0;  // Инверсия
             result.Ufk_angle += 120.0;
             result.Uif_angle -= 120.0;
             break;
         case 11:
             std::cout << "  Схема 11: Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Un *= -1.0;
+            result.Uik *= -1.0;
             result.Un_angle += 180.0;
             result.Uik_angle += 180.0;
             break;
         case 12:
             std::cout << "  Схема 12: Uфk_angle -= 120°, Uиф_angle += 120°, Uни_angle += 180°, Uик_angle += 180°\n";
+            result.Ufk *= -1.0;
+            result.Uif *= -1.0;
+            result.Un *= -1.0;
+            result.Uik *= -1.0;
             result.Ufk_angle -= 120.0;
             result.Uif_angle += 120.0;
             result.Un_angle += 180.0;
@@ -224,7 +238,7 @@ CalculationResult Calculator::calculate() {
     std::cout << "  Uиф_angle = " << result.Uif_angle << "°\n";
     std::cout << "  Uни_angle = " << result.Un_angle << "°\n";
     std::cout << "  Uик_angle = " << result.Uik_angle << "°\n";
-    
+
     // 3. Нормализуем финальные углы в диапазон [-180, 180]
     auto normalize = [](double& angle, const char* name) {
         double original = angle;
@@ -234,13 +248,36 @@ CalculationResult Calculator::calculate() {
             std::cout << "  Нормализация " << name << ": " << original << "° → " << angle << "°\n";
         }
     };
-    
+
     std::cout << "\nНормализация углов:\n";
     normalize(result.Ufk_angle, "Uфk_angle");
     normalize(result.Uif_angle, "Uиф_angle");
     normalize(result.Un_angle, "Uни_angle");
     normalize(result.Uik_angle, "Uик_angle");
-    
+
+    // 4. Пересчитываем комплексные значения с учетом нормализованных углов
+    // Это важно для корректной отрисовки векторов на диаграмме
+    auto Ufk_mag = std::abs(result.Ufk);
+    auto Uif_mag = std::abs(result.Uif);
+    auto Un_mag = std::abs(result.Un);
+    auto Uik_mag = std::abs(result.Uik);
+
+    double Ufk_rad = result.Ufk_angle * PI / 180.0;
+    double Uif_rad = result.Uif_angle * PI / 180.0;
+    double Un_rad = result.Un_angle * PI / 180.0;
+    double Uik_rad = result.Uik_angle * PI / 180.0;
+
+    result.Ufk = std::complex<double>(Ufk_mag * cos(Ufk_rad), Ufk_mag * sin(Ufk_rad));
+    result.Uif = std::complex<double>(Uif_mag * cos(Uif_rad), Uif_mag * sin(Uif_rad));
+    result.Un = std::complex<double>(Un_mag * cos(Un_rad), Un_mag * sin(Un_rad));
+    result.Uik = std::complex<double>(Uik_mag * cos(Uik_rad), Uik_mag * sin(Uik_rad));
+
+    std::cout << "\nКомплексные значения после пересчета:\n";
+    std::cout << "  Uфк = " << result.Ufk << " (|Uфк|=" << std::abs(result.Ufk) << ", arg=" << getAngleDeg(result.Ufk) << "°)\n";
+    std::cout << "  Uиф = " << result.Uif << " (|Uиф|=" << std::abs(result.Uif) << ", arg=" << getAngleDeg(result.Uif) << "°)\n";
+    std::cout << "  Uни = " << result.Un << " (|Uни|=" << std::abs(result.Un) << ", arg=" << getAngleDeg(result.Un) << "°)\n";
+    std::cout << "  Uик = " << result.Uik << " (|Uик|=" << std::abs(result.Uik) << ", arg=" << getAngleDeg(result.Uik) << "°)\n";
+
     // Финальный результат
     std::cout << "\n========== РЕЗУЛЬТАТ ==========\n";
     std::cout << std::setprecision(2);
@@ -249,6 +286,6 @@ CalculationResult Calculator::calculate() {
     std::cout << "  Uни: " << std::abs(result.Un) << " V, " << result.Un_angle << "°\n";
     std::cout << "  Uик: " << std::abs(result.Uik) << " V, " << result.Uik_angle << "°\n";
     std::cout << "===============================\n\n";
-    
+
     return result;
 }
