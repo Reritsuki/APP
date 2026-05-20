@@ -162,71 +162,46 @@ CalculationResult Calculator::calculate() {
             break;
         case 3:
             std::cout << "  Схема 3: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Un_angle += 180.0;
-            result.Uik_angle += 180.0;
+            result.Ufk_angle += 240.0;
+            result.Uif_angle -= 240.0; 
+
             break;
         case 4:
             std::cout << "  Схема 4: Uфk_angle += 180°, Uиф_angle += 180°, Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Ufk_angle += 240.0;
-            result.Uif_angle -= 240.0;
-            result.Un_angle += 180.0;
-            result.Uik_angle += 180.0;
             break;
         case 5:
             std::cout << "  Схема 5: без корректировок\n";
             break;
         case 6:
             std::cout << "  Схема 6: Uфk_angle -= 120°, Uиф_angle += 120°\n";
-            result.Ufk *= -1.0;  // Инверсия
-            result.Uif *= -1.0;  // Инверсия
-            result.Ufk_angle -= 120.0;
-            result.Uif_angle += 120.0;
+            result.Ufk_angle -= 240.0;
+            result.Uif_angle -= 120.0;
             break;
         case 7:
             std::cout << "  Схема 7: Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Un *= -1.0;
-            result.Uik *= -1.0;
-            result.Un_angle += 180.0;
-            result.Uik_angle += 180.0;
             break;
         case 8:
             std::cout << "  Схема 8: Uфk_angle -= 120°, Uиф_angle += 120°, Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Ufk *= -1.0;
-            result.Uif *= -1.0;
-            result.Un *= -1.0;
-            result.Uik *= -1.0;
-            result.Ufk_angle -= 120.0;
-            result.Uif_angle += 120.0;
-            result.Un_angle += 180.0;
-            result.Uik_angle += 180.0;
+
+            result.Ufk_angle += 120.0;
+            result.Uif_angle -= 120.0;
+
             break;
         case 9:
             std::cout << "  Схема 9: без корректировок\n";
             break;
         case 10:
             std::cout << "  Схема 10: Uфk_angle += 120°, Uиф_angle -= 120°\n";
-            result.Ufk *= -1.0;  // Инверсия
-            result.Uif *= -1.0;  // Инверсия
-            result.Ufk_angle += 120.0;
-            result.Uif_angle -= 120.0;
+            result.Ufk_angle -= 120.0;
+            result.Uif_angle += 120.0;
             break;
         case 11:
             std::cout << "  Схема 11: Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Un *= -1.0;
-            result.Uik *= -1.0;
-            result.Un_angle += 180.0;
-            result.Uik_angle += 180.0;
+            result.Ufk_angle -= 120.0;
+            result.Uif_angle += 120.0;
             break;
         case 12:
             std::cout << "  Схема 12: Uфk_angle -= 120°, Uиф_angle += 120°, Uни_angle += 180°, Uик_angle += 180°\n";
-            result.Ufk *= -1.0;
-            result.Uif *= -1.0;
-            result.Un *= -1.0;
-            result.Uik *= -1.0;
-            result.Ufk_angle -= 120.0;
-            result.Uif_angle += 120.0;
-            result.Un_angle += 180.0;
-            result.Uik_angle += 180.0;
             break;
         default:
             std::cout << "  Схема " << scheme << ": неизвестная схема\n";

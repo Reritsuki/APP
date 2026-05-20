@@ -81,6 +81,8 @@ private:
     void drawTriangle(cairo_t* cr);
     void drawVector(cairo_t* cr, std::complex<double> v, const char* label, GdkRGBA color);
     void drawPoint(cairo_t* cr, double x, double y, double radius, GdkRGBA color);
+    void drawArrow(cairo_t* cr, double x, double y, double angle);
+    void drawLabel(cairo_t* cr, double mx, double my, double angle, const char* label);
 };
 
 #endif // MAINWINDOW_H
