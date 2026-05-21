@@ -180,18 +180,18 @@ void MainWindow::createSettingsPanel() {
 void MainWindow::createResultPanel() {
     result_frame_ = gtk_frame_new("Результаты расчета");
     gtk_box_pack_start(GTK_BOX(right_panel_), result_frame_, FALSE, FALSE, 0);
-    
+
     result_grid_ = gtk_grid_new();
     gtk_grid_set_row_spacing(GTK_GRID(result_grid_), 5);
     gtk_grid_set_column_spacing(GTK_GRID(result_grid_), 5);
     gtk_container_set_border_width(GTK_CONTAINER(result_grid_), 10);
     gtk_container_add(GTK_CONTAINER(result_frame_), result_grid_);
-    
+
     label_Ufk_ = gtk_label_new("Uфк: -");
     label_Uif_ = gtk_label_new("Uиф: -");
     label_Un_ = gtk_label_new("Uни: -");
     label_Uik_ = gtk_label_new("Uик: -");
-    
+
     gtk_grid_attach(GTK_GRID(result_grid_), label_Ufk_, 0, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(result_grid_), label_Uif_, 0, 1, 1, 1);
     gtk_grid_attach(GTK_GRID(result_grid_), label_Un_, 0, 2, 1, 1);
@@ -399,9 +399,9 @@ void MainWindow::drawStar(cairo_t* cr) {
     auto v_b = calculator_.getComplexVoltage(data.Ub, data.g_b);
     auto v_c = calculator_.getComplexVoltage(data.Uc, data.g_c);
 
-    GdkRGBA color_a = {1.0, 0.0, 0.0, 1.0};  // Красный
+    GdkRGBA color_a = {1.0, 1.0, 0.0, 1.0};  // Желтый
     GdkRGBA color_b = {0.0, 1.0, 0.0, 1.0};  // Зеленый
-    GdkRGBA color_c = {0.0, 0.0, 1.0, 1.0};  // Синий
+    GdkRGBA color_c = {1.0, 0.0, 0.0, 1.0};  // Красный
 
     drawVector(cr, v_a * scale, "Ua", color_a);
     drawVector(cr, v_b * scale, "Ub", color_b);
