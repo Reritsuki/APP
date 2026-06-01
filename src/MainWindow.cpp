@@ -481,8 +481,7 @@ void MainWindow::drawStar(cairo_t* cr) {
     // Стрелка на конце Ua
     drawArrow(cr, ax, ay, std::arg(v_a) + PI/2.0);
     // Метка Ua
-    cairo_move_to(cr, ax + 8, ay - 8);
-    cairo_show_text(cr, "Ua");
+    drawVectorLabel(cr, ax, ay, std::arg(v_a) + PI/2.0, "Ua");
 
     // Вектор Ub - зелёный
     double bx = cx - v_b.imag() * scale;
@@ -494,8 +493,7 @@ void MainWindow::drawStar(cairo_t* cr) {
     // Стрелка на конце Ub
     drawArrow(cr, bx, by, std::arg(v_b) + PI/2.0);
     // Метка Ub
-    cairo_move_to(cr, bx + 8, by - 8);
-    cairo_show_text(cr, "Ub");
+    drawVectorLabel(cr, bx, by, std::arg(v_b) + PI/2.0, "Ub");
 
     // Вектор Uc - красный
     double cx_vec = cx - v_c.imag() * scale;
@@ -507,8 +505,7 @@ void MainWindow::drawStar(cairo_t* cr) {
     // Стрелка на конце Uc
     drawArrow(cr, cx_vec, cy_vec, std::arg(v_c) + PI/2.0);
     // Метка Uc
-    cairo_move_to(cr, cx_vec + 8, cy_vec - 8);
-    cairo_show_text(cr, "Uc");
+    drawVectorLabel(cr, cx_vec, cy_vec, std::arg(v_c) + PI/2.0, "Uc");
 
     // Центральная точка
     drawPoint(cr, cx, cy, 4, GdkRGBA{0.0, 0.0, 0.0, 1.0});
@@ -576,8 +573,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v0) + PI/2.0);
-        cairo_move_to(cr, next_x + 8, next_y - 8);
-        cairo_show_text(cr, "Uни");
+        drawVectorLabel(cr, next_x, next_y, std::arg(v0) + PI/2.0, "Uни");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.1, 0.1, 0.9, 1.0});
         un_end_x = next_x; un_end_y = next_y;
         curr_x = next_x; curr_y = next_y;
@@ -591,8 +587,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v1) + PI/2.0);
-        cairo_move_to(cr, next_x + 8, next_y - 8);
-        cairo_show_text(cr, "Uиф");
+        drawVectorLabel(cr, next_x, next_y, std::arg(v1) + PI/2.0, "Uиф");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.0, 0.75, 0.0, 1.0});
         curr_x = next_x; curr_y = next_y;
 
@@ -605,8 +600,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v2) + PI/2.0);
-        cairo_move_to(cr, next_x + 8, next_y - 8);
-        cairo_show_text(cr, "Uфк");
+        drawVectorLabel(cr, next_x, next_y, std::arg(v2) + PI/2.0, "Uфк");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{1.0, 0.0, 0.0, 1.0});
 
         // Рисуем Uик (жёлтый) от конца Uни
@@ -618,8 +612,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, uik_end_x, uik_end_y);
         cairo_stroke(cr);
         drawArrow(cr, uik_end_x, uik_end_y, std::arg(v3) + PI/2.0);
-        cairo_move_to(cr, uik_end_x + 8, uik_end_y - 8);
-        cairo_show_text(cr, "Uик");
+        drawVectorLabel(cr, uik_end_x, uik_end_y, std::arg(v3) + PI/2.0, "Uик");
         drawPoint(cr, un_end_x, un_end_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
         drawPoint(cr, uik_end_x, uik_end_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
 
@@ -643,8 +636,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v0) + PI/2.0);
-        cairo_move_to(cr, next_x + 8, next_y - 8);
-        cairo_show_text(cr, "Uфк");
+        drawVectorLabel(cr, next_x, next_y, std::arg(v0) + PI/2.0, "Uфк");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{1.0, 0.0, 0.0, 1.0});
         double ufk_start_x = curr_x, ufk_start_y = curr_y;
         curr_x = next_x; curr_y = next_y;
@@ -658,8 +650,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v1) + PI/2.0);
-        cairo_move_to(cr, next_x + 8, next_y - 8);
-        cairo_show_text(cr, "Uиф");
+        drawVectorLabel(cr, next_x, next_y, std::arg(v1) + PI/2.0, "Uиф");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.0, 0.75, 0.0, 1.0});
         curr_x = next_x; curr_y = next_y;
 
@@ -672,8 +663,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v2) + PI/2.0);
-        cairo_move_to(cr, next_x + 8, next_y - 8);
-        cairo_show_text(cr, "Uни");
+        drawVectorLabel(cr, next_x, next_y, std::arg(v2) + PI/2.0, "Uни");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.1, 0.1, 0.9, 1.0});
 
         // Рисуем Uик (жёлтый) от начала Uфк
@@ -685,8 +675,7 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, uik_end_x, uik_end_y);
         cairo_stroke(cr);
         drawArrow(cr, uik_end_x, uik_end_y, std::arg(v3) + PI/2.0);
-        cairo_move_to(cr, uik_end_x + 8, uik_end_y - 8);
-        cairo_show_text(cr, "Uик");
+        drawVectorLabel(cr, uik_end_x, uik_end_y, std::arg(v3) + PI/2.0, "Uик");
         drawPoint(cr, ufk_start_x, ufk_start_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
         drawPoint(cr, uik_end_x, uik_end_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
 
@@ -762,6 +751,41 @@ void MainWindow::drawArrow(cairo_t* cr, double x, double y, double angle) {
     cairo_move_to(cr, x, y);
     cairo_line_to(cr, x - al*cos(angle+aa), y + al*sin(angle+aa));
     cairo_stroke(cr);
+}
+
+// Размещение метки с учётом направления вектора для избежания наложений
+void MainWindow::drawVectorLabel(cairo_t* cr, double end_x, double end_y, double angle_rad, const char* label) {
+    // angle_rad - угол вектора в системе Cairo (0° вверх, по часовой)
+    // Приводим к диапазону [0, 2*PI)
+    double angle = angle_rad;
+    while (angle < 0) angle += 2 * PI;
+    while (angle >= 2 * PI) angle -= 2 * PI;
+    
+    // Смещение метки от конца вектора в зависимости от квадранта
+    double offset_x = 0, offset_y = 0;
+    double gap = 12.0;  // Расстояние от конца вектора
+    
+    // Разбиваем на 8 секторов по 45° для оптимального размещения
+    if (angle >= 0 && angle < PI/4) {  // 0-45°: вправо-вверх
+        offset_x = gap; offset_y = -gap;
+    } else if (angle >= PI/4 && angle < PI/2) {  // 45-90°: вверх-вправо
+        offset_x = gap * 1.5; offset_y = -gap * 0.5;
+    } else if (angle >= PI/2 && angle < 3*PI/4) {  // 90-135°: вверх-влево
+        offset_x = -gap * 0.5; offset_y = -gap * 1.5;
+    } else if (angle >= 3*PI/4 && angle < PI) {  // 135-180°: влево-вверх
+        offset_x = -gap * 1.5; offset_y = -gap;
+    } else if (angle >= PI && angle < 5*PI/4) {  // 180-225°: влево-вниз
+        offset_x = -gap * 1.2; offset_y = gap * 0.8;
+    } else if (angle >= 5*PI/4 && angle < 3*PI/2) {  // 225-270°: вниз-влево
+        offset_x = -gap; offset_y = gap * 1.2;
+    } else if (angle >= 3*PI/2 && angle < 7*PI/4) {  // 270-315°: вниз-вправо
+        offset_x = gap; offset_y = gap * 1.2;
+    } else {  // 315-360°: вправо-вниз
+        offset_x = gap * 1.2; offset_y = gap * 0.8;
+    }
+    
+    cairo_move_to(cr, end_x + offset_x, end_y + offset_y);
+    cairo_show_text(cr, label);
 }
 
 void MainWindow::drawLabel(cairo_t* cr, double mx, double my, double angle, const char* label) {

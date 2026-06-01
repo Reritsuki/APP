@@ -83,6 +83,7 @@ private:
     void drawVector(cairo_t* cr, std::complex<double> v, const char* label, GdkRGBA color);
     void drawPoint(cairo_t* cr, double x, double y, double radius, GdkRGBA color);
     void drawArrow(cairo_t* cr, double x, double y, double angle);
+    void drawVectorLabel(cairo_t* cr, double end_x, double end_y, double angle_rad, const char* label);
     void drawLabel(cairo_t* cr, double mx, double my, double angle, const char* label);
 };
 
