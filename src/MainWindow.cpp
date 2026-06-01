@@ -383,7 +383,7 @@ void MainWindow::drawAxes(cairo_t* cr, int width, int height) {
     // Полярная сетка - концентрические круги
     cairo_set_source_rgb(cr, 0.7, 0.7, 0.7);
     cairo_set_line_width(cr, 1.0);
-    
+
     // 5 концентрических кругов
     for (int i = 1; i <= 5; i++) {
         double radius = max_radius * i / 5.0;
@@ -393,8 +393,13 @@ void MainWindow::drawAxes(cairo_t* cr, int width, int height) {
 
     // Радиальные линии через 45°
     cairo_set_source_rgb(cr, 0.75, 0.75, 0.75);
-    for (int angle = 0; angle < 360; angle += 45) {
-        double rad = angle * PI / 180.0;
+    // Углы в системе: 0° сверху, +90° слева, -90° справа, 180° снизу
+    // Для отрисовки линий используем стандартную систему Cairo (0° справа, против ч.с.)
+    // Конвертация: cairo_angle = 90° - user_angle
+    const int line_angles[] = {0, 45, 90, 135, 180, -135, -90, -45};
+    for (int i = 0; i < 8; i++) {
+        double user_angle = line_angles[i];
+        double rad = (90.0 - user_angle) * PI / 180.0;
         double x = cx + max_radius * cos(rad);
         double y = cy + max_radius * sin(rad);
         cairo_move_to(cr, cx, cy);
@@ -406,27 +411,29 @@ void MainWindow::drawAxes(cairo_t* cr, int width, int height) {
     cairo_set_source_rgb(cr, 0.3, 0.3, 0.3);
     cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
     cairo_set_font_size(cr, 11);
-    
-    // Углы: 0° сверху, отсчёт по часовой стрелке (как в электроэнергетике)
-    // На изображении: 0° сверху, 270° справа, 180° снизу, 90° слева
-    const char* angle_labels[] = {"0°", "45°", "90°", "135°", "180°", "225°", "270°", "315°"};
-    
+
+    // Углы: 0° сверху, +90° слева, -90° справа, 180°/-180° снизу
+    // Порядок: сверху, затем против ч.с. (влево-вниз-вправо)
+    const int angles[] = {0, 45, 90, 135, 180, -135, -90, -45};
+    const char* angle_labels[] = {"0°", "45°", "90°", "135°", "180°/-180°", "-135°", "-90°", "-45°"};
+
     for (int i = 0; i < 8; i++) {
-        double angle_deg = i * 45;
-        double rad = angle_deg * PI / 180.0;
+        double angle_deg = angles[i];
+        // Конвертация в систему Cairo (0° справа, против ч.с.)
+        double rad = (90.0 - angle_deg) * PI / 180.0;
         // Метки чуть за пределами круга
         double label_radius = max_radius + 20;
         double x = cx + label_radius * cos(rad);
         double y = cy + label_radius * sin(rad);
-        
+
         cairo_move_to(cr, x, y);
         cairo_show_text(cr, angle_labels[i]);
     }
-    
+
     // Оси координат (более тонкие)
     cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
     cairo_set_line_width(cr, 0.5);
-    
+
     // Горизонтальная ось
     cairo_move_to(cr, cx - max_radius, cy);
     cairo_line_to(cr, cx + max_radius, cy);
