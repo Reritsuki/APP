@@ -515,12 +515,14 @@ void MainWindow::drawStar(cairo_t* cr) {
 }
 
 void MainWindow::drawTriangle(cairo_t* cr) {
+    if (last_result_.has_error) return;  // Не рисуем при ошибке
+    
     int width = gtk_widget_get_allocated_width(drawing_area_);
     int height = gtk_widget_get_allocated_height(drawing_area_);
 
     double cx = width / 2.0 + pan_offset_x_;
     double cy = height / 2.0 + pan_offset_y_;
-    double scale = std::min(width, height) * 0.35 * zoom_;
+    double scale = std::min(width, height) * 0.40 * zoom_;
 
     // Читаем входные данные для определения масштаба
     InputData data;
@@ -532,14 +534,12 @@ void MainWindow::drawTriangle(cairo_t* cr) {
     data.g_c = g_ascii_strtod(gtk_entry_get_text(GTK_ENTRY(entry_gc_)), NULL);
 
     double max_input = std::max({data.Ua, data.Ub, data.Uc});
-    if (max_input > 0) scale /= max_input;
+    if (max_input > 0) scale = (scale * 0.85) / max_input;  // 15% запас для меток
 
     // Определяем начальную точку треугольника (конец заземлённой фазы)
-    // ВАЖНО: используем last_result_, который уже содержит пересчитанные значения для текущей схемы
     int ground_idx = gtk_combo_box_get_active(GTK_COMBO_BOX(combo_ground_));
     double start_x = cx, start_y = cy;
 
-    // Для начальной точки используем комплексное напряжение заземленной фазы из входных данных
     if (ground_idx == 0) { // Фаза A
         auto v = calculator_.getComplexVoltage(data.Ua, data.g_a);
         start_x = cx - v.imag() * scale;
@@ -554,40 +554,20 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         start_y = cy - v.real() * scale;
     }
 
-    // Используем сохраненный результат расчета (уже содержит корректные значения для текущей схемы)
     CalculationResult res = last_result_;
-
-    // Определяем текущую схему
     int scheme = gtk_combo_box_get_active(GTK_COMBO_BOX(combo_scheme_)) + 1;
-
-    // Для схем 3, 4, 7, 8, 11, 12: Uни -> Uиф -> Uфк, затем Uик от конца Uни
-    // Для остальных (1, 2, 5, 6, 9, 10): Uфк -> Uиф -> Uни -> Uик
-    struct CalcVec { std::complex<double> val; const char* label; GdkRGBA color; };
-    CalcVec vecs[4];
-
-    if (scheme == 3 || scheme == 4 || scheme == 7 || scheme == 8 || scheme == 11 || scheme == 12) {
-        vecs[0] = {res.Un,  "Uни", {0.1, 0.1, 0.9, 1.0}}; // Синий
-        vecs[1] = {res.Uif, "Uиф", {0.1, 0.9, 0.1, 1.0}}; // Зеленый
-        vecs[2] = {res.Ufk, "Uфк", {0.9, 0.1, 0.1, 1.0}}; // Красный
-        vecs[3] = {res.Uik, "Uик", {0.9, 0.9, 0.1, 1.0}}; // Желтый
-    } else {
-        vecs[0] = {res.Ufk, "Uфк", {0.9, 0.1, 0.1, 1.0}}; // Красный
-        vecs[1] = {res.Uif, "Uиф", {0.1, 0.9, 0.1, 1.0}}; // Зеленый
-        vecs[2] = {res.Un,  "Uни", {0.1, 0.1, 0.9, 1.0}}; // Синий
-        vecs[3] = {res.Uik, "Uик", {0.9, 0.9, 0.1, 1.0}}; // Желтый
-    }
 
     double curr_x = start_x;
     double curr_y = start_y;
     double un_end_x = start_x, un_end_y = start_y;
 
-    cairo_set_line_width(cr, 3.5);
+    cairo_set_line_width(cr, 2.5);
     cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-    cairo_set_font_size(cr, 13);
+    cairo_set_font_size(cr, 14);
 
     // Для схем 3, 4, 7, 8, 11, 12: Uни -> Uиф -> Uфк, затем Uик от конца Uни
     if (scheme == 3 || scheme == 4 || scheme == 7 || scheme == 8 || scheme == 11 || scheme == 12) {
-        // Rисуем Uни
+        // Рисуем Uни (синий)
         auto v0 = res.Un;
         double next_x = curr_x - v0.imag() * scale;
         double next_y = curr_y - v0.real() * scale;
@@ -596,55 +576,56 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v0) + PI/2.0);
-        drawLabel(cr, (curr_x+next_x)/2.0, (curr_y+next_y)/2.0, std::arg(v0) + PI/2.0, "Uни");
+        cairo_move_to(cr, next_x + 8, next_y - 8);
+        cairo_show_text(cr, "Uни");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.1, 0.1, 0.9, 1.0});
         un_end_x = next_x; un_end_y = next_y;
         curr_x = next_x; curr_y = next_y;
 
-        // Rисуем Uиф от конца Uни
+        // Рисуем Uиф (зелёный) от конца Uни
         auto v1 = res.Uif;
         next_x = curr_x - v1.imag() * scale;
         next_y = curr_y - v1.real() * scale;
-        cairo_set_source_rgb(cr, 0.1, 0.9, 0.1);
+        cairo_set_source_rgb(cr, 0.0, 0.75, 0.0);
         cairo_move_to(cr, curr_x, curr_y);
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v1) + PI/2.0);
-        drawLabel(cr, (curr_x+next_x)/2.0, (curr_y+next_y)/2.0, std::arg(v1) + PI/2.0, "Uиф");
-        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.1, 0.9, 0.1, 1.0});
+        cairo_move_to(cr, next_x + 8, next_y - 8);
+        cairo_show_text(cr, "Uиф");
+        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.0, 0.75, 0.0, 1.0});
         curr_x = next_x; curr_y = next_y;
 
-        // Rисуем Uфк от конца Uиф
+        // Рисуем Uфк (красный) от конца Uиф
         auto v2 = res.Ufk;
         next_x = curr_x - v2.imag() * scale;
         next_y = curr_y - v2.real() * scale;
-        cairo_set_source_rgb(cr, 0.9, 0.1, 0.1);
+        cairo_set_source_rgb(cr, 1.0, 0.0, 0.0);
         cairo_move_to(cr, curr_x, curr_y);
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v2) + PI/2.0);
-        drawLabel(cr, (curr_x+next_x)/2.0, (curr_y+next_y)/2.0, std::arg(v2) + PI/2.0, "Uфк");
-        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.9, 0.1, 0.1, 1.0});
+        cairo_move_to(cr, next_x + 8, next_y - 8);
+        cairo_show_text(cr, "Uфк");
+        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{1.0, 0.0, 0.0, 1.0});
 
-        // Rисуем Uик от конца Uни (не от конца Uфк!)
-        cairo_set_source_rgb(cr, 0.9, 0.9, 0.1);
+        // Рисуем Uик (жёлтый) от конца Uни
         auto v3 = res.Uik;
         double uik_end_x = un_end_x - v3.imag() * scale;
         double uik_end_y = un_end_y - v3.real() * scale;
+        cairo_set_source_rgb(cr, 1.0, 0.9, 0.0);
         cairo_move_to(cr, un_end_x, un_end_y);
         cairo_line_to(cr, uik_end_x, uik_end_y);
         cairo_stroke(cr);
         drawArrow(cr, uik_end_x, uik_end_y, std::arg(v3) + PI/2.0);
-        drawLabel(cr, (un_end_x+uik_end_x)/2.0, (un_end_y+uik_end_y)/2.0, std::arg(v3) + PI/2.0, "Uик");
-        drawPoint(cr, un_end_x, un_end_y, 5.0, GdkRGBA{0.9, 0.9, 0.1, 1.0});
-        drawPoint(cr, uik_end_x, uik_end_y, 5.0, GdkRGBA{0.9, 0.9, 0.1, 1.0});
+        cairo_move_to(cr, uik_end_x + 8, uik_end_y - 8);
+        cairo_show_text(cr, "Uик");
+        drawPoint(cr, un_end_x, un_end_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
+        drawPoint(cr, uik_end_x, uik_end_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
 
-        // Точка в конце Uфк
-        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.9, 0.1, 0.1, 1.0});
-
-        // Замыкающая пунктирная линия от конца Uфк к началу треугольника
+        // Замыкающая пунктирная линия
         cairo_set_source_rgb(cr, 0.5, 0.5, 0.5);
-        cairo_set_line_width(cr, 1.5);
+        cairo_set_line_width(cr, 1.0);
         double dashes[] = {5.0, 5.0};
         cairo_set_dash(cr, dashes, 2, 0);
         cairo_move_to(cr, curr_x, curr_y);
@@ -652,35 +633,37 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_stroke(cr);
         cairo_set_dash(cr, nullptr, 0, 0);
     } else {
-        // Стандартный порядок: Uфк -> Uиф -> Uни, затем Uик от начала Uфк (start_x, start_y)
-        // Rисуем Uфк от начала треугольника
+        // Стандартный порядок: Uфк -> Uиф -> Uни, затем Uик от начала Uфк
+        // Рисуем Uфк (красный)
         auto v0 = res.Ufk;
         double next_x = curr_x - v0.imag() * scale;
         double next_y = curr_y - v0.real() * scale;
-        cairo_set_source_rgb(cr, 0.9, 0.1, 0.1);
+        cairo_set_source_rgb(cr, 1.0, 0.0, 0.0);
         cairo_move_to(cr, curr_x, curr_y);
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v0) + PI/2.0);
-        drawLabel(cr, (curr_x+next_x)/2.0, (curr_y+next_y)/2.0, std::arg(v0) + PI/2.0, "Uфк");
-        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.9, 0.1, 0.1, 1.0});
+        cairo_move_to(cr, next_x + 8, next_y - 8);
+        cairo_show_text(cr, "Uфк");
+        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{1.0, 0.0, 0.0, 1.0});
         double ufk_start_x = curr_x, ufk_start_y = curr_y;
         curr_x = next_x; curr_y = next_y;
 
-        // Rисуем Uиф от конца Uфк
+        // Рисуем Uиф (зелёный) от конца Uфк
         auto v1 = res.Uif;
         next_x = curr_x - v1.imag() * scale;
         next_y = curr_y - v1.real() * scale;
-        cairo_set_source_rgb(cr, 0.1, 0.9, 0.1);
+        cairo_set_source_rgb(cr, 0.0, 0.75, 0.0);
         cairo_move_to(cr, curr_x, curr_y);
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v1) + PI/2.0);
-        drawLabel(cr, (curr_x+next_x)/2.0, (curr_y+next_y)/2.0, std::arg(v1) + PI/2.0, "Uиф");
-        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.1, 0.9, 0.1, 1.0});
+        cairo_move_to(cr, next_x + 8, next_y - 8);
+        cairo_show_text(cr, "Uиф");
+        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.0, 0.75, 0.0, 1.0});
         curr_x = next_x; curr_y = next_y;
 
-        // Rисуем Uни от конца Uиф
+        // Рисуем Uни (синий) от конца Uиф
         auto v2 = res.Un;
         next_x = curr_x - v2.imag() * scale;
         next_y = curr_y - v2.real() * scale;
@@ -689,28 +672,27 @@ void MainWindow::drawTriangle(cairo_t* cr) {
         cairo_line_to(cr, next_x, next_y);
         cairo_stroke(cr);
         drawArrow(cr, next_x, next_y, std::arg(v2) + PI/2.0);
-        drawLabel(cr, (curr_x+next_x)/2.0, (curr_y+next_y)/2.0, std::arg(v2) + PI/2.0, "Uни");
+        cairo_move_to(cr, next_x + 8, next_y - 8);
+        cairo_show_text(cr, "Uни");
         drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.1, 0.1, 0.9, 1.0});
 
-        // Rисуем Uик от начала Uфк (start_x, start_y)
-        cairo_set_source_rgb(cr, 0.9, 0.9, 0.1);
+        // Рисуем Uик (жёлтый) от начала Uфк
         auto v3 = res.Uik;
         double uik_end_x = ufk_start_x - v3.imag() * scale;
         double uik_end_y = ufk_start_y - v3.real() * scale;
+        cairo_set_source_rgb(cr, 1.0, 0.9, 0.0);
         cairo_move_to(cr, ufk_start_x, ufk_start_y);
         cairo_line_to(cr, uik_end_x, uik_end_y);
         cairo_stroke(cr);
         drawArrow(cr, uik_end_x, uik_end_y, std::arg(v3) + PI/2.0);
-        drawLabel(cr, (ufk_start_x+uik_end_x)/2.0, (ufk_start_y+uik_end_y)/2.0, std::arg(v3) + PI/2.0, "Uик");
-        drawPoint(cr, ufk_start_x, ufk_start_y, 5.0, GdkRGBA{0.9, 0.9, 0.1, 1.0});
-        drawPoint(cr, uik_end_x, uik_end_y, 5.0, GdkRGBA{0.9, 0.9, 0.1, 1.0});
+        cairo_move_to(cr, uik_end_x + 8, uik_end_y - 8);
+        cairo_show_text(cr, "Uик");
+        drawPoint(cr, ufk_start_x, ufk_start_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
+        drawPoint(cr, uik_end_x, uik_end_y, 5.0, GdkRGBA{1.0, 0.9, 0.0, 1.0});
 
-        // Точка в конце Uни
-        drawPoint(cr, curr_x, curr_y, 5.0, GdkRGBA{0.1, 0.1, 0.9, 1.0});
-
-        // Замыкающая пунктирная линия от конца Uни к началу треугольника
+        // Замыкающая пунктирная линия
         cairo_set_source_rgb(cr, 0.5, 0.5, 0.5);
-        cairo_set_line_width(cr, 1.5);
+        cairo_set_line_width(cr, 1.0);
         double dashes[] = {5.0, 5.0};
         cairo_set_dash(cr, dashes, 2, 0);
         cairo_move_to(cr, curr_x, curr_y);
