@@ -31,6 +31,8 @@ struct CalculationResult {
     double Uif_angle;
     double Un_angle;
     double Uik_angle;
+    bool has_error = false;
+    std::string error_message;
 };
 
 class Calculator {

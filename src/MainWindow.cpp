@@ -6,12 +6,13 @@
 
 constexpr double PI = 3.14159265358979323846;
 
-MainWindow::MainWindow() 
+MainWindow::MainWindow()
     : window_(nullptr), main_box_(nullptr), left_panel_(nullptr), right_panel_(nullptr),
       scrolled_window_(nullptr), drawing_area_(nullptr),
       input_frame_(nullptr), input_grid_(nullptr),
       entry_Ua_(nullptr), entry_Ub_(nullptr), entry_Uc_(nullptr),
       entry_ga_(nullptr), entry_gb_(nullptr), entry_gc_(nullptr),
+      label_error_(nullptr),
       settings_frame_(nullptr), settings_grid_(nullptr),
       combo_scheme_(nullptr), combo_ground_(nullptr),
       combo_ratio_(nullptr),
@@ -110,6 +111,20 @@ void MainWindow::createInputPanel() {
     entry_gc_ = gtk_entry_new();
     gtk_entry_set_text(GTK_ENTRY(entry_gc_), "120");
     gtk_grid_attach(GTK_GRID(input_grid_), entry_gc_, 2, 3, 1, 1);
+
+    // Метка ошибки
+    label_error_ = gtk_label_new("");
+    gtk_label_set_line_wrap(GTK_LABEL(label_error_), TRUE);
+    gtk_widget_set_no_show_all(label_error_, TRUE);  // Скрыта по умолчанию
+    
+    // Устанавливаем красный цвет для текста ошибки
+    GdkRGBA error_color = {1.0, 0.0, 0.0, 1.0};
+    gtk_widget_override_color(label_error_, GTK_STATE_FLAG_NORMAL, &error_color);
+    PangoFontDescription* font_desc = pango_font_description_from_string("Arial 11");
+    gtk_widget_override_font(label_error_, font_desc);
+    pango_font_description_free(font_desc);
+    
+    gtk_grid_attach(GTK_GRID(input_grid_), label_error_, 0, 4, 3, 1);
 
     // Автоматический перерасчёт при изменении любого поля
     auto auto_calc = G_CALLBACK(+[](GtkWidget*, gpointer data) {
@@ -255,6 +270,23 @@ void MainWindow::onCalculate(MainWindow* self) {
 
 void MainWindow::updateResults() {
     last_result_ = calculator_.calculate();
+
+    // Проверяем наличие ошибки
+    if (last_result_.has_error) {
+        // Отображаем ошибку
+        gtk_label_set_text(GTK_LABEL(label_error_), last_result_.error_message.c_str());
+        gtk_widget_show(label_error_);
+        
+        // Очищаем результаты
+        gtk_label_set_text(GTK_LABEL(label_Ufk_), "Uфк: -");
+        gtk_label_set_text(GTK_LABEL(label_Uif_), "Uиф: -");
+        gtk_label_set_text(GTK_LABEL(label_Un_), "Uни: -");
+        gtk_label_set_text(GTK_LABEL(label_Uik_), "Uик: -");
+        return;
+    }
+
+    // Скрываем ошибку, если всё OK
+    gtk_widget_hide(label_error_);
 
     std::ostringstream oss;
     oss << "Uфк: " << std::fixed << std::setprecision(2) << std::abs(last_result_.Ufk)

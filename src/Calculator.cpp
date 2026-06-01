@@ -44,6 +44,67 @@ CalculationResult Calculator::calculate() {
     else std::cout << "Заземление: C, ";
     std::cout << "Ratio=" << ratio << "\n";
     
+    // Проверка входных данных на прямую последовательность фаз
+    // Прямая последовательность (ABC): Ub отстает от Ua на 120°, Uc опережает Ua на 120°
+    // или углы: Ua≈0°, Ub≈240°(-120°), Uc≈120°
+    std::cout << "\n=== ПРОВЕРКА ПОСЛЕДОВАТЕЛЬНОСТИ ФАЗ ===\n";
+    
+    // Нормализуем углы для анализа
+    double ang_a = input_data_.g_a;
+    double ang_b = input_data_.g_b;
+    double ang_c = input_data_.g_c;
+    
+    // Приводим к диапазону [0, 360)
+    while (ang_a < 0) ang_a += 360;
+    while (ang_b < 0) ang_b += 360;
+    while (ang_c < 0) ang_c += 360;
+    while (ang_a >= 360) ang_a -= 360;
+    while (ang_b >= 360) ang_b -= 360;
+    while (ang_c >= 360) ang_c -= 360;
+    
+    // Определяем последовательность по порядку фаз
+    // Прямая (ABC): B отстает от A на ~120°, C опережает A на ~120°
+    // то есть: ang_b ≈ ang_a - 120°, ang_c ≈ ang_a + 120°
+    double diff_ba = ang_b - ang_a;
+    double diff_ca = ang_c - ang_a;
+    
+    // Приводим разности к диапазону [-180, 180]
+    while (diff_ba > 180) diff_ba -= 360;
+    while (diff_ba < -180) diff_ba += 360;
+    while (diff_ca > 180) diff_ca -= 360;
+    while (diff_ca < -180) diff_ca += 360;
+    
+    std::cout << "Углы: A=" << ang_a << "°, B=" << ang_b << "°, C=" << ang_c << "°\n";
+    std::cout << "Разности: B-A=" << diff_ba << "°, C-A=" << diff_ca << "°\n";
+    
+    // Для прямой последовательности: diff_ba ≈ -120°, diff_ca ≈ +120°
+    // Допускаем погрешность ±30°
+    bool is_direct = (std::abs(diff_ba - (-120.0)) < 60.0) && 
+                     (std::abs(diff_ca - 120.0) < 60.0);
+    
+    if (!is_direct) {
+        std::cout << "\n    ОШИБКА     \n";
+        std::cout << "Ожидается прямая последовательность (ABC): B отстает на 120°, C опережает на 120°\n";
+        std::cout << "Расчёт не производится.\n";
+        std::cout << "==========================================\n\n";
+
+        // Возвращаем результат с ошибкой
+        result.Ufk = std::complex<double>(0, 0);
+        result.Uif = std::complex<double>(0, 0);
+        result.Un = std::complex<double>(0, 0);
+        result.Uik = std::complex<double>(0, 0);
+        result.Ufk_angle = 0;
+        result.Uif_angle = 0;
+        result.Un_angle = 0;
+        result.Uik_angle = 0;
+        result.has_error = true;
+        result.error_message = "    ОШИБКА   ";
+        return result;
+    }
+    
+    std::cout << "Последовательность фаз: ПРЯМАЯ (ABC) - ОК\n";
+    std::cout << "==========================================\n";
+
     // Комплексные напряжения
     auto Ua_comp = getComplexVoltage(input_data_.Ua, input_data_.g_a);
     auto Ub_comp = getComplexVoltage(input_data_.Ub, input_data_.g_b);

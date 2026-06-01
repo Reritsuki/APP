@@ -29,6 +29,7 @@ private:
     GtkWidget* entry_ga_;
     GtkWidget* entry_gb_;
     GtkWidget* entry_gc_;
+    GtkWidget* label_error_;
     
     // Панель настроек ТН
     GtkWidget* settings_frame_;
