@@ -378,29 +378,64 @@ void MainWindow::drawDiagram(cairo_t* cr) {
 void MainWindow::drawAxes(cairo_t* cr, int width, int height) {
     double cx = width / 2.0 + pan_offset_x_;
     double cy = height / 2.0 + pan_offset_y_;
-    double scale = std::min(width, height) * 0.35 * zoom_;
-    
-    // Оси
-    cairo_set_source_rgb(cr, 0.5, 0.5, 0.5);
+    double max_radius = std::min(width, height) * 0.45 * zoom_;
+
+    // Полярная сетка - концентрические круги
+    cairo_set_source_rgb(cr, 0.7, 0.7, 0.7);
     cairo_set_line_width(cr, 1.0);
     
-    // Горизонтальная ось
-    cairo_move_to(cr, 0, cy);
-    cairo_line_to(cr, width, cy);
+    // 5 концентрических кругов
+    for (int i = 1; i <= 5; i++) {
+        double radius = max_radius * i / 5.0;
+        cairo_arc(cr, cx, cy, radius, 0, 2 * PI);
+    }
     cairo_stroke(cr);
-    
-    // Вертикальная ось
-    cairo_move_to(cr, cx, 0);
-    cairo_line_to(cr, cx, height);
+
+    // Радиальные линии через 45°
+    cairo_set_source_rgb(cr, 0.75, 0.75, 0.75);
+    for (int angle = 0; angle < 360; angle += 45) {
+        double rad = angle * PI / 180.0;
+        double x = cx + max_radius * cos(rad);
+        double y = cy + max_radius * sin(rad);
+        cairo_move_to(cr, cx, cy);
+        cairo_line_to(cr, x, y);
+    }
     cairo_stroke(cr);
-    
-    // Метки осей
+
+    // Метки углов на внешнем круге
     cairo_set_source_rgb(cr, 0.3, 0.3, 0.3);
     cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
-    cairo_set_font_size(cr, 12);
+    cairo_set_font_size(cr, 11);
+    
+    // Углы: 0° сверху, отсчёт по часовой стрелке (как в электроэнергетике)
+    // На изображении: 0° сверху, 270° справа, 180° снизу, 90° слева
+    const char* angle_labels[] = {"0°", "45°", "90°", "135°", "180°", "225°", "270°", "315°"};
+    
+    for (int i = 0; i < 8; i++) {
+        double angle_deg = i * 45;
+        double rad = angle_deg * PI / 180.0;
+        // Метки чуть за пределами круга
+        double label_radius = max_radius + 20;
+        double x = cx + label_radius * cos(rad);
+        double y = cy + label_radius * sin(rad);
+        
+        cairo_move_to(cr, x, y);
+        cairo_show_text(cr, angle_labels[i]);
+    }
+    
+    // Оси координат (более тонкие)
+    cairo_set_source_rgb(cr, 0.6, 0.6, 0.6);
+    cairo_set_line_width(cr, 0.5);
+    
+    // Горизонтальная ось
+    cairo_move_to(cr, cx - max_radius, cy);
+    cairo_line_to(cr, cx + max_radius, cy);
+    cairo_stroke(cr);
 
-    cairo_move_to(cr, width - 20, cy - 5);
-    cairo_show_text(cr, "Re");
+    // Вертикальная ось
+    cairo_move_to(cr, cx, cy - max_radius);
+    cairo_line_to(cr, cx, cy + max_radius);
+    cairo_stroke(cr);
 }
 
 void MainWindow::drawStar(cairo_t* cr) {
@@ -409,7 +444,7 @@ void MainWindow::drawStar(cairo_t* cr) {
 
     double cx = width / 2.0 + pan_offset_x_;
     double cy = height / 2.0 + pan_offset_y_;
-    double scale = std::min(width, height) * 0.35 * zoom_;
+    double max_radius = std::min(width, height) * 0.40 * zoom_;
 
     // Читаем входные данные
     InputData data;
@@ -422,22 +457,52 @@ void MainWindow::drawStar(cairo_t* cr) {
 
     // Находим максимальное напряжение для масштабирования
     double max_v = std::max({data.Ua, data.Ub, data.Uc});
+    double scale = 1.0;
     if (max_v > 0) {
-        scale /= max_v;
+        scale = (max_radius * 0.85) / max_v;  // Оставляем 15% запаса для меток
     }
 
-    // Рисуем векторы звезды - используем калькулятор для пересчета
+    // Рисуем векторы звезды
     auto v_a = calculator_.getComplexVoltage(data.Ua, data.g_a);
     auto v_b = calculator_.getComplexVoltage(data.Ub, data.g_b);
     auto v_c = calculator_.getComplexVoltage(data.Uc, data.g_c);
 
-    GdkRGBA color_a = {1.0, 1.0, 0.0, 1.0};  // Желтый
-    GdkRGBA color_b = {0.0, 1.0, 0.0, 1.0};  // Зеленый
-    GdkRGBA color_c = {1.0, 0.0, 0.0, 1.0};  // Красный
+    cairo_set_line_width(cr, 2.0);
+    cairo_select_font_face(cr, "Arial", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 14);
 
-    drawVector(cr, v_a * scale, "Ua", color_a);
-    drawVector(cr, v_b * scale, "Ub", color_b);
-    drawVector(cr, v_c * scale, "Uc", color_c);
+    // Вектор Ua - жёлтый
+    double ax = cx - v_a.imag() * scale;
+    double ay = cy - v_a.real() * scale;
+    cairo_set_source_rgb(cr, 1.0, 0.9, 0.0);  // Жёлтый
+    cairo_move_to(cr, cx, cy);
+    cairo_line_to(cr, ax, ay);
+    cairo_stroke(cr);
+    // Метка Ua
+    cairo_move_to(cr, ax + 8, ay - 8);
+    cairo_show_text(cr, "Ua");
+
+    // Вектор Ub - зелёный
+    double bx = cx - v_b.imag() * scale;
+    double by = cy - v_b.real() * scale;
+    cairo_set_source_rgb(cr, 0.0, 0.75, 0.0);  // Зелёный
+    cairo_move_to(cr, cx, cy);
+    cairo_line_to(cr, bx, by);
+    cairo_stroke(cr);
+    // Метка Ub
+    cairo_move_to(cr, bx + 8, by - 8);
+    cairo_show_text(cr, "Ub");
+
+    // Вектор Uc - красный
+    double cx_vec = cx - v_c.imag() * scale;
+    double cy_vec = cy - v_c.real() * scale;
+    cairo_set_source_rgb(cr, 1.0, 0.0, 0.0);  // Красный
+    cairo_move_to(cr, cx, cy);
+    cairo_line_to(cr, cx_vec, cy_vec);
+    cairo_stroke(cr);
+    // Метка Uc
+    cairo_move_to(cr, cx_vec + 8, cy_vec - 8);
+    cairo_show_text(cr, "Uc");
 
     // Центральная точка
     drawPoint(cr, cx, cy, 4, GdkRGBA{0.0, 0.0, 0.0, 1.0});
