@@ -478,6 +478,8 @@ void MainWindow::drawStar(cairo_t* cr) {
     cairo_move_to(cr, cx, cy);
     cairo_line_to(cr, ax, ay);
     cairo_stroke(cr);
+    // Стрелка на конце Ua
+    drawArrow(cr, ax, ay, std::arg(v_a) + PI/2.0);
     // Метка Ua
     cairo_move_to(cr, ax + 8, ay - 8);
     cairo_show_text(cr, "Ua");
@@ -489,6 +491,8 @@ void MainWindow::drawStar(cairo_t* cr) {
     cairo_move_to(cr, cx, cy);
     cairo_line_to(cr, bx, by);
     cairo_stroke(cr);
+    // Стрелка на конце Ub
+    drawArrow(cr, bx, by, std::arg(v_b) + PI/2.0);
     // Метка Ub
     cairo_move_to(cr, bx + 8, by - 8);
     cairo_show_text(cr, "Ub");
@@ -500,6 +504,8 @@ void MainWindow::drawStar(cairo_t* cr) {
     cairo_move_to(cr, cx, cy);
     cairo_line_to(cr, cx_vec, cy_vec);
     cairo_stroke(cr);
+    // Стрелка на конце Uc
+    drawArrow(cr, cx_vec, cy_vec, std::arg(v_c) + PI/2.0);
     // Метка Uc
     cairo_move_to(cr, cx_vec + 8, cy_vec - 8);
     cairo_show_text(cr, "Uc");
