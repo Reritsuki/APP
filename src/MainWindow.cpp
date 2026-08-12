@@ -3,6 +3,7 @@
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
+#include <windows.h>
 
 constexpr double PI = 3.14159265358979323846;
 
@@ -16,6 +17,7 @@ MainWindow::MainWindow()
       settings_frame_(nullptr), settings_grid_(nullptr),
       combo_scheme_(nullptr), combo_ground_(nullptr),
       combo_ratio_(nullptr),
+      scheme_image_frame_(nullptr), scheme_image_(nullptr),
       result_frame_(nullptr), result_grid_(nullptr),
       label_Ufk_(nullptr), label_Uif_(nullptr), label_Un_(nullptr), label_Uik_(nullptr),
       pan_offset_x_(0.0), pan_offset_y_(0.0), zoom_(1.0),
@@ -60,6 +62,7 @@ void MainWindow::setupUI() {
     
     createInputPanel();
     createSettingsPanel();
+    createSchemeImagePanel();
     createResultPanel();
     createDiagram();
     
@@ -160,6 +163,7 @@ void MainWindow::createSettingsPanel() {
     gtk_combo_box_set_active(GTK_COMBO_BOX(combo_scheme_), 0);
     g_signal_connect(combo_scheme_, "changed", G_CALLBACK(+[](GtkWidget*, gpointer data) {
         MainWindow* self = static_cast<MainWindow*>(data);
+        self->updateSchemeImage();
         self->onCalculate(self);
     }), this);
     gtk_grid_attach(GTK_GRID(settings_grid_), combo_scheme_, 1, 0, 1, 1);
@@ -190,6 +194,73 @@ void MainWindow::createSettingsPanel() {
         self->onCalculate(self);
     }), this);
     gtk_grid_attach(GTK_GRID(settings_grid_), combo_ratio_, 1, 3, 1, 1);
+}
+
+void MainWindow::createSchemeImagePanel() {
+    scheme_image_frame_ = gtk_frame_new("Схема подключения");
+    gtk_box_pack_start(GTK_BOX(left_panel_), scheme_image_frame_, FALSE, FALSE, 0);
+
+    scheme_image_ = gtk_image_new();
+    gtk_container_set_border_width(GTK_CONTAINER(scheme_image_frame_), 5);
+    gtk_container_add(GTK_CONTAINER(scheme_image_frame_), scheme_image_);
+
+    // Фиксированный размер виджета
+    gtk_widget_set_size_request(scheme_image_frame_, 350, 450);
+
+    updateSchemeImage();
+}
+
+void MainWindow::updateSchemeImage() {
+    int scheme = gtk_combo_box_get_active(GTK_COMBO_BOX(combo_scheme_)) + 1;
+
+    // Получаем путь к исполняемому файлу
+    wchar_t exe_path[MAX_PATH];
+    GetModuleFileNameW(NULL, exe_path, MAX_PATH);
+    char* utf8_path = g_utf16_to_utf8((const gunichar2*)exe_path, -1, NULL, NULL, NULL);
+    std::string dir(utf8_path);
+    size_t pos = dir.find_last_of("\\/");
+    if (pos != std::string::npos) dir = dir.substr(0, pos);
+    g_free(utf8_path);
+
+    // Путь к папке Исходники
+    std::string sources_path = dir + "\\Исходники";
+    if (!g_file_test(sources_path.c_str(), G_FILE_TEST_IS_DIR)) {
+        sources_path = dir + "\\..\\Исходники";
+    }
+
+    // Формируем имя файла: схема 1 → 1.png
+    std::string filename = std::to_string(scheme) + ".png";
+    std::string filepath = sources_path + "\\" + filename;
+
+    GError* error = NULL;
+    GdkPixbuf* pixbuf = gdk_pixbuf_new_from_file(filepath.c_str(), &error);
+
+    if (error) {
+        g_error_free(error);
+        return;
+    }
+
+    if (pixbuf) {
+        int img_w = gdk_pixbuf_get_width(pixbuf);
+        int img_h = gdk_pixbuf_get_height(pixbuf);
+
+        // Масштабируем чтобы вписать в виджет с сохранением пропорций
+        int max_w = 340;
+        int max_h = 440;
+        double scale_w = (double)max_w / img_w;
+        double scale_h = (double)max_h / img_h;
+        double scale = std::min(scale_w, scale_h);
+
+        int new_w = std::max(1, (int)(img_w * scale));
+        int new_h = std::max(1, (int)(img_h * scale));
+
+        GdkPixbuf* scaled = gdk_pixbuf_scale_simple(pixbuf, new_w, new_h, GDK_INTERP_BILINEAR);
+        if (scaled) {
+            gtk_image_set_from_pixbuf(GTK_IMAGE(scheme_image_), scaled);
+            g_object_unref(scaled);
+        }
+        g_object_unref(pixbuf);
+    }
 }
 
 void MainWindow::createResultPanel() {
@@ -414,8 +485,8 @@ void MainWindow::drawAxes(cairo_t* cr, int width, int height) {
 
     // Углы: 0° сверху, +90° слева, -90° справа, 180°/-180° снизу
     // Порядок: сверху, затем против ч.с. (влево-вниз-вправо)
-    const int angles[] = {0, 45, 90, 135, 180, -135, -90, -45};
-    const char* angle_labels[] = {"0°", "45°", "90°", "135°", "180°/-180°", "-135°", "-90°", "-45°"};
+    const int angles[] = {0, -, 90, 135, 180, -135, -90, -45};
+    const char* angle_labels[] = {"180°/-180°°", "1°", "2°", "3°", "0°", "4°", "5°", "6°"};
 
     for (int i = 0; i < 8; i++) {
         double angle_deg = angles[i];

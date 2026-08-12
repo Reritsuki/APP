@@ -1,0 +1,9 @@
+F:/APP/build/CMakeFiles/VectorDiagramTN.dir
+F:/APP/build/CMakeFiles/package.dir
+F:/APP/build/CMakeFiles/package_source.dir
+F:/APP/build/CMakeFiles/edit_cache.dir
+F:/APP/build/CMakeFiles/rebuild_cache.dir
+F:/APP/build/CMakeFiles/list_install_components.dir
+F:/APP/build/CMakeFiles/install.dir
+F:/APP/build/CMakeFiles/install/local.dir
+F:/APP/build/CMakeFiles/install/strip.dir

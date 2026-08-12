@@ -37,7 +37,11 @@ private:
     GtkWidget* combo_scheme_;
     GtkWidget* combo_ground_;
     GtkWidget* combo_ratio_;
-    
+
+    // Панель изображения схемы
+    GtkWidget* scheme_image_frame_;
+    GtkWidget* scheme_image_;
+
     // Панель результатов
     GtkWidget* result_frame_;
     GtkWidget* result_grid_;
@@ -64,9 +68,10 @@ private:
     void setupUI();
     void createInputPanel();
     void createSettingsPanel();
+    void createSchemeImagePanel();
     void createResultPanel();
     void createDiagram();
-    
+
     // Callbacks
     static void onCalculate(MainWindow* self);
     static gboolean onDraw(GtkWidget* widget, cairo_t* cr, gpointer user_data);
@@ -76,6 +81,7 @@ private:
     static gboolean onScrollEvent(GtkWidget* widget, GdkEventScroll* event, gpointer user_data);
     
     void updateResults();
+    void updateSchemeImage();
     void drawDiagram(cairo_t* cr);
     void drawAxes(cairo_t* cr, int width, int height);
     void drawStar(cairo_t* cr);
